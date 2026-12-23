@@ -181,6 +181,15 @@ func (c *Config) CheckPassword(p string) bool {
 	return ap == p
 }
 
+// SignUp checks if new accounts may be created by visitors via the registration page.
+func (c *Config) SignUp() bool {
+	if c.Public() {
+		return false
+	}
+
+	return c.options.SignUp
+}
+
 // PasswordResetUri returns the password reset page URI, if any.
 func (c *Config) PasswordResetUri() string {
 	if c.Public() {

@@ -13,6 +13,7 @@ import Albums from "page/albums.vue";
 import AlbumPhotos from "page/album/photos.vue";
 import Settings from "page/settings.vue";
 import Login from "page/auth/login.vue";
+import Register from "page/auth/register.vue";
 import About from "page/about/about.vue";
 import License from "page/about/license.vue";
 import { $gettext, $pgettext } from "common/gettext";
@@ -91,6 +92,24 @@ export default [
       } else {
         next({ name: $session.getDefaultRoute() });
       }
+    },
+  },
+  {
+    name: "register",
+    path: "/register",
+    component: Register,
+    meta: { title: siteTitle, requiresAuth: false, hideNav: true },
+    beforeEnter: (to, from, next) => {
+      if ($session.loginRequired()) {
+        if ($config.values.signup) {
+          next();
+        } else {
+          next({ name: loginRoute });
+        }
+        return;
+      }
+
+      next({ name: $session.getDefaultRoute() });
     },
   },
   {

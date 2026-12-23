@@ -54,6 +54,19 @@ func TestConfig_ClientConfig(t *testing.T) {
 		assert.Equal(t, "", result.PasswordResetUri)
 		assert.Equal(t, true, result.Public)
 	})
+	t.Run("SignUpEnabled", func(t *testing.T) {
+		c := NewConfig(CliTestContext())
+		c.options.Debug = true
+		c.SetAuthMode(AuthModePasswd)
+		c.options.SignUp = true
+
+		for _, cfg := range []*ClientConfig{c.ClientPublic(), c.ClientShare(), c.ClientUser(true)} {
+			assert.True(t, cfg.SignUp)
+		}
+
+		c.SetAuthMode(AuthModePublic)
+		assert.False(t, c.ClientPublic().SignUp)
+	})
 	t.Run("TestErrorConfig", func(t *testing.T) {
 		c := NewTestErrorConfig()
 		result2 := c.ClientPublic()

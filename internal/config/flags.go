@@ -71,6 +71,11 @@ var Flags = CliFlags{
 			Value:   8,
 			EnvVars: EnvVars("PASSWORD_LENGTH"),
 		}}, {
+		Flag: &cli.BoolFlag{
+			Name:    "signup",
+			Usage:   "allows visitors to create a new account on the registration page",
+			EnvVars: EnvVars("SIGNUP"),
+		}}, {
 		Flag: &cli.StringFlag{
 			Name:    "oidc-uri",
 			Usage:   "issuer `URI` for single sign-on via OpenID Connect, e.g. https://accounts.google.com",

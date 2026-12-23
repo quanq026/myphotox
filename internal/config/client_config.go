@@ -78,6 +78,7 @@ type ClientConfig struct {
 	LoginUri         string              `json:"loginUri"`
 	LoginInfo        string              `json:"loginInfo"`
 	RegisterUri      string              `json:"registerUri"`
+	SignUp           bool                `json:"signup"`
 	PasswordLength   int                 `json:"passwordLength"`
 	PasswordResetUri string              `json:"passwordResetUri"`
 	Develop          bool                `json:"develop"`
@@ -345,6 +346,7 @@ func (c *Config) ClientPublic() *ClientConfig {
 		LoginUri:         c.LoginUri(),
 		LoginInfo:        c.LoginInfo(),
 		RegisterUri:      c.RegisterUri(),
+		SignUp:           c.SignUp(),
 		PasswordResetUri: c.PasswordResetUri(),
 		Develop:          c.Develop(),
 		Experimental:     c.Experimental(),
@@ -445,6 +447,7 @@ func (c *Config) ClientShare() *ClientConfig {
 		LoginUri:         c.LoginUri(),
 		LoginInfo:        c.LoginInfo(),
 		RegisterUri:      c.RegisterUri(),
+		SignUp:           c.SignUp(),
 		PasswordResetUri: c.PasswordResetUri(),
 		Develop:          c.Develop(),
 		Experimental:     c.Experimental(),
@@ -552,6 +555,7 @@ func (c *Config) ClientUser(withSettings bool) *ClientConfig {
 		LoginUri:         c.LoginUri(),
 		LoginInfo:        c.LoginInfo(),
 		RegisterUri:      c.RegisterUri(),
+		SignUp:           c.SignUp(),
 		PasswordLength:   c.PasswordLength(),
 		PasswordResetUri: c.PasswordResetUri(),
 		Develop:          c.Develop(),

@@ -137,6 +137,18 @@ func TestPasswordResetUri(t *testing.T) {
 	assert.Equal(t, "", c.PasswordResetUri())
 }
 
+func TestConfig_SignUp(t *testing.T) {
+	c := NewConfig(CliTestContext())
+	c.options.Public = false
+	c.options.Demo = false
+	c.options.SignUp = false
+	assert.False(t, c.SignUp())
+	c.options.SignUp = true
+	assert.True(t, c.SignUp())
+	c.options.Public = true
+	assert.False(t, c.SignUp())
+}
+
 func TestConfig_RegisterUri(t *testing.T) {
 	c := NewConfig(CliTestContext())
 	assert.Equal(t, "", c.RegisterUri())

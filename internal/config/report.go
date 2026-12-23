@@ -38,6 +38,7 @@ func (c *Config) Report() (rows [][]string, cols []string) {
 		{"admin-scope", c.AdminScope()},
 		{"admin-oidc-sub", c.AdminOIDCSub()},
 		{"password-length", fmt.Sprintf("%d", c.PasswordLength())},
+		{"signup", fmt.Sprintf("%t", c.SignUp())},
 		{"password-reset-uri", c.PasswordResetUri()},
 		{"register-uri", c.RegisterUri()},
 		{"login-uri", c.LoginUri()},

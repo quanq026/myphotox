@@ -69,6 +69,14 @@ jobs:
           go build -trimpath -ldflags "-s -w -X main.version=${GITHUB_SHA}" -o /tmp/myphotox ./cmd/photoprism/photoprism.go
           ! ldd /tmp/myphotox | grep -qi tensorflow
 
+      - name: Unit tests (signup, config, form, register API)
+        env:
+          CGO_ENABLED: '1'
+        run: |
+          go test -count=1 ./internal/config -run '^(TestConfig_SignUp|TestConfig_ClientConfig/SignUpEnabled)$'
+          go test -count=1 ./internal/form -run '^TestRegister'
+          go test -count=1 ./internal/api -run '^TestRegisterUser$'
+
   cd-docker:
     name: Docker CD (GHCR)
     needs:
@@ -101,6 +109,7 @@ jobs:
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha,prefix=sha-
+            type=ref,event=tag
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
 
@@ -115,3 +124,64 @@ jobs:
             BUILD_VERSION=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy-azure:
+    name: Deploy to Azure VM
+    needs:
+      - cd-docker
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve image tag
+        id: image
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=latest" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Pull image and restart app on VM
+        env:
+          RESOURCE_GROUP: rg-myphotox-prod
+          VM_NAME: vm-myphotox
+          IMAGE_TAG: ${{ steps.image.outputs.tag }}
+        run: |
+          IMAGE="ghcr.io/quanq026/myphotox:${IMAGE_TAG}"
+          SCRIPT=$(cat <<EOF
+          set -euo pipefail
+          docker pull "${IMAGE}"
+          docker tag "${IMAGE}" ghcr.io/quanq026/myphotox:latest
+          cd /opt/myphotox
+          docker compose up -d --no-deps --force-recreate myphotox
+          sleep 10
+          curl -fsS http://127.0.0.1:2342/api/v1/status >/dev/null
+          docker ps --filter name=myphotox --format '{{.Names}} {{.Status}} {{.Image}}'
+          EOF
+          )
+          az vm run-command invoke \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$VM_NAME" \
+            --command-id RunShellScript \
+            --scripts "$SCRIPT" \
+            --query 'value[0].message' -o tsv
+
+      - name: Verify public HTTPS health endpoint
+        env:
+          APP_URL: ${{ vars.APP_URL || 'https://20-24-207-66.sslip.io' }}
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 10 "${APP_URL}/health"; then
+              echo
+              echo "Deployment verified at ${APP_URL}"
+              exit 0
+            fi
+            sleep 4
+          done
+          echo "Health check failed at ${APP_URL}" >&2
+          exit 1

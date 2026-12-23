@@ -133,7 +133,7 @@
                         {{ $gettext(`Cancel`) }}
                       </v-btn>
                       <v-btn
-                        v-else-if="registerUri"
+                        v-else-if="showRegister"
                         :block="$vuetify.display.xs"
                         color="highlight"
                         variant="outlined"
@@ -144,7 +144,7 @@
                       </v-btn>
                       <v-btn
                         :disabled="loginDisabled"
-                        :block="$vuetify.display.xs || !(registerUri || enterCode)"
+                        :block="$vuetify.display.xs || !(showRegister || enterCode)"
                         color="highlight"
                         variant="flat"
                         class="action-confirm"
@@ -225,6 +225,9 @@ export default {
     };
   },
   computed: {
+    showRegister() {
+      return Boolean(this.registerUri) || Boolean(this.config.signup);
+    },
     autocompleteSection() {
       const storageNamespace = this.config?.storageNamespace;
 
@@ -332,7 +335,11 @@ export default {
       this.reset();
     },
     onRegister() {
-      this.$view.redirect(this.registerUri);
+      if (this.registerUri) {
+        this.$view.redirect(this.registerUri);
+      } else if (this.config.signup) {
+        this.$router.push({ name: "register" });
+      }
     },
     onUseRecoveryCode() {
       if (!this.useRecoveryCode) {

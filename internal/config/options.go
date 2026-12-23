@@ -33,6 +33,7 @@ type Options struct {
 	AdminScope                string        `yaml:"AdminScope" json:"-" flag:"admin-scope" tags:"portal,pro"`
 	AdminOIDCSub              string        `yaml:"AdminOIDCSub" json:"-" flag:"admin-oidc-sub" tags:"portal,pro"`
 	PasswordLength            int           `yaml:"PasswordLength" json:"-" flag:"password-length"`
+	SignUp                    bool          `yaml:"SignUp" json:"-" flag:"signup"`
 	PasswordResetUri          string        `yaml:"PasswordResetUri" json:"-" flag:"password-reset-uri" tags:"plus,portal,pro"`
 	RegisterUri               string        `yaml:"RegisterUri" json:"-" flag:"register-uri" tags:"portal,pro"`
 	LoginUri                  string        `yaml:"-" json:"-" flag:"login-uri"`

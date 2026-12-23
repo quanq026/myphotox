@@ -42,6 +42,9 @@ func registerRoutes(router *gin.Engine, conf *config.Config) {
 	api.GetSession(APIv1)
 	api.DeleteSession(APIv1)
 
+	// User Self-Registration.
+	api.RegisterUser(APIv1)
+
 	// Global Configuration.
 	api.GetConfigOptions(APIv1)
 	api.SaveConfigOptions(APIv1)

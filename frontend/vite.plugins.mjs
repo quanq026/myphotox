@@ -56,9 +56,10 @@ export function findFile(base) {
 // edition overlay before frontend/src), then node_modules. Relative and absolute imports, which
 // let an overlay import the CE file it replaces, and bare imports with ".." segments are left to Vite.
 export function overlayResolver({ roots, importers = [] }) {
-  const sources = roots.map((r) => path.resolve(r));
-  const allowed = [...sources, ...importers.map((r) => path.resolve(r))];
-  const inSources = (file) => allowed.some((root) => file.startsWith(root + path.sep));
+  const normalize = (file) => file.replace(/\\/g, "/");
+  const sources = roots.map((r) => normalize(path.resolve(r)));
+  const allowed = [...sources, ...importers.map((r) => normalize(path.resolve(r)))];
+  const inSources = (file) => allowed.some((root) => file.startsWith(root + "/"));
 
   return {
     name: "photoprism:overlay-resolver",
@@ -69,7 +70,7 @@ export function overlayResolver({ roots, importers = [] }) {
       }
 
       const [bare, query] = source.split("?");
-      const file = importer.split("?")[0];
+      const file = normalize(importer.split("?")[0]);
 
       if (!bare || !inSources(file) || bare.split(/[\\/]/).includes("..")) {
         return null;
@@ -282,7 +283,6 @@ export function flatManifest({ fileName = "assets.json", required = REQUIRED_ASS
           this.error(`${item.fileName}: the first layer rule must declare the layer order`);
         }
       }
-
       // Entries take precedence, so a lazy chunk that happens to share an entry's name cannot replace it.
       Object.assign(manifest, entries);
 
