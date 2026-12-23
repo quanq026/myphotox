@@ -155,34 +155,52 @@ jobs:
         run: |
           IMAGE="ghcr.io/quanq026/myphotox:${IMAGE_TAG}"
           SCRIPT=$(cat <<EOF
-          set -euo pipefail
+          set -eu
           docker pull "${IMAGE}"
           docker tag "${IMAGE}" ghcr.io/quanq026/myphotox:latest
           cd /opt/myphotox
           docker compose up -d --no-deps --force-recreate myphotox
-          sleep 10
-          curl -fsS http://127.0.0.1:2342/api/v1/status >/dev/null
+          WANT="\$(docker image inspect --format '{{.Id}}' "${IMAGE}")"
+          i=0
+          until [ "\$(docker inspect --format '{{.Image}}' myphotox)" = "\${WANT}" ] && curl -fsS http://127.0.0.1:2342/api/v1/status >/dev/null 2>&1; do
+            i=\$((i + 1))
+            if [ "\$i" -ge 30 ]; then
+              echo "DEPLOY_FAIL container did not switch to \${WANT}"
+              exit 1
+            fi
+            sleep 2
+          done
           docker ps --filter name=myphotox --format '{{.Names}} {{.Status}} {{.Image}}'
+          echo "DEPLOY_OK image=${IMAGE} id=\${WANT}"
           EOF
           )
-          az vm run-command invoke \
+          OUT=$(az vm run-command invoke \
             --resource-group "$RESOURCE_GROUP" \
             --name "$VM_NAME" \
             --command-id RunShellScript \
             --scripts "$SCRIPT" \
-            --query 'value[0].message' -o tsv
+            --query 'value[0].message' -o tsv)
+          printf '%s\n' "$OUT"
+          printf '%s\n' "$OUT" | grep -q 'DEPLOY_OK' || {
+            echo "::error::Remote deploy script did not complete (missing DEPLOY_OK)"
+            exit 1
+          }
 
-      - name: Verify public HTTPS health endpoint
+      - name: Verify public HTTPS health endpoint and deployed version
         env:
           APP_URL: ${{ vars.APP_URL || 'https://20-24-207-66.sslip.io' }}
         run: |
           for i in $(seq 1 30); do
             if curl -fsS --max-time 10 "${APP_URL}/health"; then
               echo
-              echo "Deployment verified at ${APP_URL}"
-              exit 0
+              CONFIG=$(curl -fsS --max-time 10 "${APP_URL}/api/v1/config" || true)
+              if printf '%s' "$CONFIG" | grep -q "\"version\":\"${GITHUB_SHA}\""; then
+                echo "Deployment verified at ${APP_URL} — running version ${GITHUB_SHA}"
+                exit 0
+              fi
+              echo "Health is OK, waiting for version ${GITHUB_SHA} (attempt ${i})"
             fi
             sleep 4
           done
-          echo "Health check failed at ${APP_URL}" >&2
+          echo "Health check or version verification failed at ${APP_URL}" >&2
           exit 1
