@@ -73,6 +73,7 @@ jobs:
         env:
           CGO_ENABLED: '1'
         run: |
+          mkdir -p storage
           go test -count=1 ./internal/config -run '^(TestConfig_SignUp|TestConfig_ClientConfig/SignUpEnabled)$'
           go test -count=1 ./internal/form -run '^TestRegister'
           go test -count=1 ./internal/api -run '^TestRegisterUser$'
