@@ -1,0 +1,29 @@
+GitHub Actions CI/CD verification - run 51389859849
+Repository: https://github.com/quanq026/myphotox
+Branch: main
+Commit: 5803dd97bf8f42dd485af128e3145673b2ac79c1 (ci: create storage dir before Go tests)
+Overall conclusion: SUCCESS (4/4 jobs)
+
+Jobs:
+- Frontend CI: success (25s)
+  - npm install --ignore-scripts --no-audit --no-fund
+  - npm --workspace=frontend run security:scan-xss -> PASS
+  - npm --workspace=frontend run build + node frontend/scripts/precompress.js -> PASS
+- Backend CI: success (344s)
+  - go mod verify -> PASS
+  - go vet ./cmd/photoprism/... ./internal/ai/... ./internal/service/hub/... ./internal/config/... -> PASS
+  - go build -trimpath -ldflags "-s -w -X main.version=..." -o /tmp/myphotox ./cmd/photoprism/photoprism.go -> PASS
+  - ! ldd /tmp/myphotox | grep -qi tensorflow -> PASS
+  - mkdir -p storage
+  - go test -count=1 ./internal/config -run '^(TestConfig_SignUp|TestConfig_ClientConfig/SignUpEnabled)$' -> PASS
+  - go test -count=1 ./internal/form -run '^TestRegister' -> PASS
+  - go test -count=1 ./internal/api -run '^TestRegisterUser$' -> PASS
+- Docker CD (GHCR): success (344s)
+  - Build and push ghcr.io/quanq026/myphotox (tags: latest, sha-5803dd9)
+  - Image digest: sha256:97d1ccceecf46dcf9cf2357f2d0adf5943a0c0cbade9dede91d35617bdf0ac76 (latest = sha-5803dd9)
+- Deploy to Azure VM: success (53s)
+  - azure/login@v2 with GitHub secret AZURE_CREDENTIALS -> PASS
+  - az vm run-command invoke: docker pull, retag latest, docker compose up -d --no-deps --force-recreate myphotox
+  - Verify public HTTPS health endpoint https://20-24-207-66.sslip.io/health -> PASS
+
+Previous run 51388639346 (commit f1477b3) failed in Backend CI unit tests because the storage/ directory did not exist in the fresh checkout; fixed by adding "mkdir -p storage" before go test and re-run succeeded.

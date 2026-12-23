@@ -1,0 +1,26 @@
+﻿MyPhotoX post-deploy tests (T1-T7) - 2026-12-23 23:28:13 +07:00
+Public URL: https://20-24-207-66.sslip.io
+
+[T1] Open public URL: HTTP 200, final URL https://20-24-207-66.sslip.io/library/login, title 'MyPhotoX', 16666 bytes -> PASS
+
+[T2] App has no self-registration (B scope); demo account was provisioned with CLI 'myphotox users add'.
+[T2] auth_users rows: admin role=admin super=true
+demo role=admin super=false
+[T2] POST /api/v1/session status=success, token length=48 (token not recorded), authenticated GET /api/v1/photos returned 3 items -> PASS
+
+[T5] GET /health: HTTP 200 body={"status":"ok","time":"2026-12-23T16:28:16Z"} -> PASS
+
+[T3-create] POST /api/v1/albums -> UID=atqib3567cpoop6c title='T3 Verification Album 232815'; DB row: atqib3567cpoop6c | T3 Verification Album 232815 | deleted_at=NULL
+[T3-update] PUT /api/v1/albums/atqib3567cpoop6c -> title='T3 Verification Album 232815 (Updated)' desc='T3 update verified'; DB row: T3 Verification Album 232815 (Updated) | T3 update verified | deleted_at=NULL
+[T3-delete] DELETE /api/v1/albums/atqib3567cpoop6c -> HTTP 200; DB row: T3 Verification Album 232815 (Updated) | deleted_at=2026-12-23 16:28:19+00
+[T3-verify] GET deleted album -> HTTP 404 (not found) -> PASS
+
+[T6] POST /api/v1/albums with invalid JSON -> HTTP 400 body={"code":400,"error":"Unable to do that","messageId":"Unable to do that"}
+[T6] POST /api/v1/session with wrong password -> HTTP 401 body={"code":401,"error":"Invalid credentials","messageId":"Invalid credentials"}
+[T6] App still healthy after invalid requests: /health HTTP 200 {"status":"ok","time":"2026-12-23T16:28:21Z"} -> PASS
+
+[T4-before] DB: photos=1185, files=1192, albums=7, auth_users=4, demo=1
+[T4-restart] Container myphotox Restarting  |  Container myphotox-postgres Restarting  |  Container myphotox-postgres Started  |  Container myphotox Started  | myphotox | Up 3 seconds (health: starting) | myphotox-postgres | Up 5 seconds (health: starting)
+[T4-after-health] public /health HTTP 200: True
+[T4-after] DB: photos=1185, files=1192, albums=7, auth_users=4, demo=1; login=success; authenticated photos returned=3
+[T4-persisted] T3 album row after restart: atqib3567cpoop6c | T3 Verification Album 232815 (Updated) | deleted_at=2026-12-23 16:28:19+00 -> PASS

@@ -1,0 +1,10 @@
+﻿{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "location": { "value": "eastasia" },
+    "sshPublicKey": { "value": "ssh-ed25519 AAAA...replace-with-your-public-key" },
+    "sshAllowedIp": { "value": "203.0.113.10" },
+    "dnsNameLabel": { "value": "myphotox-quanq026" }
+  }
+}

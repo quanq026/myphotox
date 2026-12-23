@@ -1,0 +1,43 @@
+﻿== containers ==
+caddy | Up 28 minutes
+cadvisor | Up 28 minutes (healthy)
+grafana | Up 27 minutes
+loki | Up 27 minutes
+myphotox | Up 2 minutes (healthy)
+myphotox-postgres | Up 2 minutes (healthy)
+node-exporter | Up 28 minutes
+prometheus | Up 27 minutes
+promtail | Up 28 minutes
+== prometheus targets ==
+cadvisor health=up url=http://cadvisor:8080/metrics
+node health=up url=http://node-exporter:9100/metrics
+prometheus health=up url=http://localhost:9090/metrics
+== prometheus up ==
+node up=1
+prometheus up=1
+cadvisor up=1
+== sample CPU / memory queries ==
+node_cpu_usage_percent=2.9444444444448123
+node_memory_usage_percent=26.164542317495453
+== grafana health ==
+{
+  "commit": "83b9528bce85cf9371320f6d6e450916156da3f6",
+  "database": "ok",
+  "version": "11.0.0"
+}
+== grafana datasources ==
+Loki type=loki url=http://loki:3100
+Prometheus type=prometheus url=http://prometheus:9090
+== grafana dashboards ==
+Cadvisor exporter uid=pMEd7m0Mz
+Docker monitoring uid=ag85mn5dhd88wb
+Node Exporter Full uid=rYdddlPWk
+== loki ready ==
+http_status=200
+== loki labels ==
+{"status":"success","data":["container","filename","job","service_name","stream"]}
+
+== loki sample app logs (last 3) ==
+time="2026-12-23T16:28:26Z" level=info msg="server: listening on 0.0.0.0:2342 [2.140781ms]"
+time="2026-12-23T16:28:26Z" level=info msg="server: disabled auto tls"
+time="2026-12-23T16:28:26Z" level=info msg="server: started as pid 1"

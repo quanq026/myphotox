@@ -1,0 +1,15 @@
+﻿== TLS certificate (from VM) ==
+subject=CN = 20-24-207-66.sslip.io
+issuer=C = US, O = Let's Encrypt, CN = YE1
+notBefore=Dec 23 15:03:47 2026 GMT
+notAfter=Mar 23 15:03:46 2027 GMT
+== HTTPS health ==
+{"status":"ok","time":"2026-12-23T16:19:55Z"}
+== HTTP redirect ==
+HTTP/1.1 308 Permanent Redirect
+Connection: close
+Location: https://20-24-207-66.sslip.io/
+Server: Caddy
+Date: Wed, 23 Dec 2026 16:19:55 GMT
+== Grafana HTTPS basic-auth ==
+no-auth=401

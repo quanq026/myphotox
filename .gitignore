@@ -74,7 +74,7 @@ frontend/coverage/
 /assets/*net
 /assets/vision/
 /specs/
-/docs/
+# /docs/ is tracked in MyPhotoX: report, slides, evidence, chart generators
 /bin/
 *.override.md
 /AGENTS_*

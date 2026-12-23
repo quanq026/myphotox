@@ -1,0 +1,17 @@
+#cloud-config
+package_update: true
+packages:
+  - ca-certificates
+  - curl
+  - jq
+  - postgresql-client
+  - htop
+  - unzip
+runcmd:
+  - curl -fsSL https://get.docker.com -o /tmp/get-docker.sh
+  - sh /tmp/get-docker.sh
+  - systemctl enable --now docker
+  - usermod -aG docker azureuser
+  - mkdir -p /opt/myphotox/originals /opt/myphotox/import /opt/myphotox/storage /opt/myphotox/caddy /opt/myphotox/monitoring
+  - chown -R azureuser:azureuser /opt/myphotox
+  - touch /opt/myphotox/.cloud-init-done

@@ -1,0 +1,11 @@
+﻿MyPhotoX self-registration verification - 2026-12-24T00:24:55.9161466+07:00
+[config] GET /api/v1/config -> signup=True authMode=password version=5803dd97bf8f42dd485af128e3145673b2ac79c1
+[frontend] GET /library/register -> HTTP 200, bytes=16678, loads app bundle=True
+[register-new] POST /api/v1/register user=signup1798046695 -> HTTP 201 body={"code":201,"message":"Account created","messageId":"Account created"}
+[register-duplicate] HTTP 409 body=
+[register-weak-password] HTTP 400 body=
+[register-invalid-email] HTTP 400 body=
+[login] POST /api/v1/session -> HTTP 200, token_length=48, name=signup1798046695, role=admin, superAdmin=False, canLogin=True
+[authenticated-photos] GET /api/v1/photos?count=3 -> HTTP 200, items=3
+[db-auth-users] signup1798046695|admin|f|t
+[db-counts] auth_users total=7

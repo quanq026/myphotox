@@ -1,0 +1,12 @@
+﻿-rw-rw-r-- 1 azureuser azureuser 395K Dec 23 16:30 /opt/myphotox/backups/myphotox-20261223-163047.dump
+=== restore test ===
+== restore-test ==
+dump: /opt/myphotox/backups/myphotox-20261223-163047.dump
+-rw-rw-r-- 1 azureuser azureuser 395K Dec 23 16:30 /opt/myphotox/backups/myphotox-20261223-163047.dump
+NOTICE:  database "myphotox_restore_test" does not exist, skipping
+restore completed OK
+table photos: prod=1185 restore=1185
+table albums: prod=7 restore=7
+table files: prod=1192 restore=1192
+table auth_users: prod=4 restore=4
+restore verified OK (temporary database dropped)

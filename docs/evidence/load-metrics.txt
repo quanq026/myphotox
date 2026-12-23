@@ -1,0 +1,8 @@
+﻿== node_cpu_percent (last 6m) ==
+node_cpu_percent samples=25 min=2.19 avg=3.98 max=7.61
+== myphotox_cpu_percent (last 6m) ==
+myphotox_cpu_percent no samples
+== myphotox_memory_mb (last 6m) ==
+myphotox_memory_mb no samples
+== caddy_cpu_percent (last 6m) ==
+caddy_cpu_percent no samples
