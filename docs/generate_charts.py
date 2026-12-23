@@ -142,10 +142,10 @@ def pipeline_chart():
     ax.axis("off")
     fig.patch.set_facecolor("white")
     stages = [
-        ("1. Frontend CI", "25 s", ["npm install", "security:scan-xss", "Vite build + precompress"], "#dbeafe", BLUE),
-        ("2. Backend CI", "344 s", ["go mod verify", "go vet + go build", "go test: config / form / register"], "#dcfce7", GREEN),
-        ("3. Docker CD (GHCR)", "344 s", ["multi-stage build", "push :latest / :sha-*", "push :v1.0 khi tag"], "#ede9fe", "#7c3aed"),
-        ("4. Deploy Azure VM", "53 s", ["azure/login@v2", "az vm run-command", "pull + recreate + /health"], "#fef3c7", AMBER),
+        ("1. Frontend CI", "34 s", ["npm install", "security:scan-xss", "Vite build + precompress"], "#dbeafe", BLUE),
+        ("2. Backend CI", "68 s", ["go mod verify", "go vet + go build", "go test: config / form / api"], "#dcfce7", GREEN),
+        ("3. Docker CD (GHCR)", "32 s", ["multi-stage build", "push :v1.0 / :latest", "push :sha-846c014"], "#ede9fe", "#7c3aed"),
+        ("4. Deploy Azure VM", "45 s", ["azure/login@v2", "az vm run-command", "DEPLOY_OK + verify version"], "#fef3c7", AMBER),
     ]
     w, h, gap, x0, y0 = 29.5, 22, 5.0, 2, 6
     for i, (title, dur, lines, bg, ec) in enumerate(stages):
@@ -157,7 +157,7 @@ def pipeline_chart():
         if i < len(stages) - 1:
             ax.add_patch(FancyArrowPatch((x + w + 0.35, y0 + h / 2), (x + w + gap - 0.35, y0 + h / 2),
                                          arrowstyle="-|>", mutation_scale=14, lw=1.8, color=SLATE))
-    ax.text(2, 33.2, "Pipeline CI/CD — GitHub Actions run 51389859849 (4/4 job SUCCESS)", fontsize=13, fontweight="bold", color=NAVY, va="center")
+    ax.text(2, 33.2, "Pipeline CI/CD — run 51405559816 (tag v1.0, 4/4 job SUCCESS)", fontsize=13, fontweight="bold", color=NAVY, va="center")
     ax.text(136, 33.2, "main → :latest  •  tag v1.0 → :v1.0", fontsize=9.5, color=SLATE, ha="right", va="center")
     ax.text(2, 2.2, "Mọi lần push main / tag v* đều chạy test trước khi build image; deploy dùng Azure control plane (không cần mở SSH 22 cho GitHub runner).",
             fontsize=8.6, color=SLATE, va="center")

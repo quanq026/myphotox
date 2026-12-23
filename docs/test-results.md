@@ -12,7 +12,7 @@ Tài liệu tổng hợp kết quả kiểm thử thực tế của **Phần A**
 | Grafana | <https://grafana.20-24-207-66.sslip.io/> (Caddy basic auth + tài khoản Grafana) |
 | Azure region / resource group | `eastasia` / `rg-myphotox-prod` |
 | VM | `vm-myphotox` — `Standard_B2als_v2` (2 vCPU, 4 GB RAM), Ubuntu 24.04, StandardSSD 30 GB, IP tĩnh `20.24.207.66` |
-| Ứng dụng | `ghcr.io/quanq026/myphotox` — bản Lite (Alpine 3.23, Go 1.27.5, Vue 3/Vuetify 4), commit kiểm thử Phase B `5803dd9` |
+| Ứng dụng | `ghcr.io/quanq026/myphotox` — bản Lite (Alpine 3.23, Go 1.27.5, Vue 3/Vuetify 4); commit kiểm thử Phase B ban đầu `5803dd9`, commit phát hành `v1.0` là `846c014` (image `ghcr.io/quanq026/myphotox:v1.0`, digest `sha256:4a81e5e8...a541b38`) |
 | Cơ sở dữ liệu | PostgreSQL 16 container `myphotox-postgres` (bind `127.0.0.1:5432`, volume `/opt/myphotox/postgres`, DB `myphotox`) |
 | Dữ liệu mẫu | 1.716 file được index → `photos=1185`, `files=1192`, `albums=7` (sau kiểm thử T3), `auth_users=4` ban đầu |
 
@@ -52,9 +52,9 @@ Nguồn: `docs/evidence/T2-signup-flow.txt` (chạy bằng `verify-signup.ps1` t
 
 Workflow: `.github/workflows/ci-cd.yml` — trigger `push` lên `main`, tag `v*`, `pull_request` vào `main` và `workflow_dispatch`.
 
-### 3.1. Lần chạy CI pass gần nhất (nhánh `main`)
+### 3.1. Lần chạy CI pass 4/4 đầu tiên (nhánh `main`, run `51389859849`)
 
-- **Run ID:** `51389859849` — commit `5803dd9` (`ci: create storage dir before Go tests`) — **success**
+- **Run ID:** `51389859849` — commit `5803dd9` (`ci: create storage dir before Go tests`) — **success 4/4 job** (lưu ý: job deploy xanh nhưng script chưa thực thi do lỗi `pipefail` — phát hiện và sửa ở mục 3.1.1)
 - Kết quả từng job:
 
 | Job | Kết quả | Thời gian | Nội dung chính |
@@ -62,10 +62,16 @@ Workflow: `.github/workflows/ci-cd.yml` — trigger `push` lên `main`, tag `v*`
 | Frontend CI | success | 25 s | `npm install`, `security:scan-xss`, `npm --workspace=frontend run build`, `precompress.js` |
 | Backend CI | success | 344 s | `go mod verify`, `go vet`, `go build` (kiểm tra không link TensorFlow), `go test` cho config/form/API signup |
 | Docker CD (GHCR) | success | 344 s | Build Dockerfile multi-stage, push `ghcr.io/quanq026/myphotox` tag `latest`, `sha-5803dd9` (và tag phiên bản khi push tag) |
-| Deploy to Azure VM | success | 53 s | `azure/login@v2` bằng `AZURE_CREDENTIALS`; `az vm run-command invoke` pull image, retag `latest`, `docker compose up -d --no-deps --force-recreate myphotox`; verify HTTPS `/health` |
+| Deploy to Azure VM | success (job xanh) | 53 s | `azure/login@v2`; `az vm run-command invoke`; verify HTTPS `/health` — script thực tế không chạy trên VM do `set -euo pipefail` không hợp lệ với `/bin/sh` (xem 3.1.1) |
 
 - **Lần chạy đầu (`51388639346`, commit `f1477b3`)**: Frontend CI pass; Backend CI fail vì `internal/config` test tạo thư mục `storage` nhưng checkout CI chưa có thư mục này (`stat ...: no such file or directory`). Đã sửa bằng bước `mkdir -p storage` trước khi chạy `go test` trong commit `5803dd9`, sau đó chạy lại `51389859849` pass 4/4 job.
-- **Ghi chú lần deploy đầu:** secret `AZURE_CREDENTIALS` ban đầu được tạo theo định dạng cũ `--sdk-auth` trên Azure CLI mới (đã bỏ cờ này) nên `azure/login` báo lỗi parse JSON. Đã reset service principal `gh-myphotox-deploy`, tạo JSON đúng định dạng `{clientId, clientSecret, subscriptionId, tenantId}`, cập nhật GitHub secret (không lưu giá trị trong repo/log), rerun job deploy → **success**.
+- **Ghi chú lần deploy đầu:** secret `AZURE_CREDENTIALS` ban đầu được tạo theo định dạng cũ `--sdk-auth` trên Azure CLI mới (đã bỏ cờ này) nên `azure/login` báo lỗi parse JSON. Đã reset service principal `gh-myphotox-deploy`, tạo JSON đúng định dạng `{clientId, clientSecret, subscriptionId, tenantId}`, cập nhật GitHub secret (không lưu giá trị trong repo/log), rerun job → **success** (job xanh; lỗi thực thi script được phát hiện và sửa ở 3.1.1).
+
+### 3.1.1. Lần chạy sau khi cập nhật tài liệu & sửa lỗi deploy (`846c014`)
+
+- **Run `51403847456`** (nhánh `main`, commit `846c014` — `fix(ci): run Azure VM deploy script under POSIX sh and verify deployed version`): **success 4/4 job** — Frontend CI 23 s, Backend CI 106 s, Docker CD 263 s (image `latest` digest `sha256:1f74da4e...c5199410016`), Deploy to Azure VM 46 s. Minh chứng: `docs/evidence/ci-run-51403847456.txt`.
+- **Nguyên nhân gốc được phát hiện & sửa:** Azure `run-command` với `RunShellScript` thực thi script bằng `/bin/sh` (dash trên Ubuntu), nên dòng `set -euo pipefail` của các lần deploy trước (`51389859849`, `51399130484`, `51402547860`) lỗi ngay `set: Illegal option -o pipefail`; tuy vậy `az vm run-command invoke` vẫn trả exit 0 và job vẫn xanh trong khi container cũ (đang healthy) chưa được thay. Commit `846c014` viết lại script theo chuẩn POSIX (`set -eu`), chờ container dùng đúng image ID vừa pull + `/api/v1/status` OK rồi in `DEPLOY_OK`; workflow fail nếu thiếu `DEPLOY_OK`; bước verify HTTPS kiểm tra thêm `version` trong `/api/v1/config` phải bằng `GITHUB_SHA`.
+- **Kết quả thực tế run `51403847456`:** log deploy ghi `IMAGE_TAG: latest`, `DEPLOY_OK image=ghcr.io/quanq026/myphotox:latest id=sha256:1f74da4e...`, `Deployment verified at https://20-24-207-66.sslip.io — running version 846c0146bccde389b0cf5cc3de266fb2e11be227`; kiểm tra local sau deploy: `/health` 200, `/api/v1/config` version `846c014…`, VM container `Created=18:20:15Z`, `Health=healthy`.
 
 ### 3.2. Test backend được chạy trong CI
 
@@ -83,7 +89,11 @@ Workflow: `.github/workflows/ci-cd.yml` — trigger `push` lên `main`, tag `v*`
 
 ### 3.4. Phát hành phiên bản
 
-- Tag annotated `v1.0` trên commit cuối cùng của đợt bàn giao; push tag kích hoạt workflow build image `ghcr.io/quanq026/myphotox:v1.0` (và tag semver `1.0`, `sha-*`) rồi tự động deploy lên VM. Xem mục 10 để biết trạng thái kiểm chứng sau phát hành.
+- Tag annotated `v1.0` (tag object `68387fac3b9866d210112a13b102dbad3dad62a8`) trỏ commit `846c014`; push tag kích hoạt workflow run **`51405559816`** — **success 4/4 job** (chi tiết tại `docs/evidence/release-v1.0.txt`):
+  - Frontend CI 34 s, Backend CI 68 s (go test config/form/api signup).
+  - Docker CD 32 s: push `ghcr.io/quanq026/myphotox:v1.0`, `:sha-846c014`, `:latest` cùng digest `sha256:4a81e5e83e9c610a4f6fb4f2dae061678328ca13e750528bae5efb1f4a541b38`.
+  - Deploy to Azure VM 45 s: `IMAGE_TAG=v1.0` → remote log `DEPLOY_OK image=ghcr.io/quanq026/myphotox:v1.0 id=sha256:4a81e5e8...`; verify `Deployment verified at https://20-24-207-66.sslip.io — running version 846c0146bccde389b0cf5cc3de266fb2e11be227`.
+  - Kiểm tra sau deploy: `/health` 200 `{"status":"ok",...}`; `/api/v1/config` → `version=846c0146bccde389b0cf5cc3de266fb2e11be227`, `signup=True`, `authMode=password`; `/library/register` 200 (16.680 bytes); VM `docker inspect myphotox` → `Image=sha256:4a81e5e8…`, `Created=2026-12-23T18:24:12Z`, `Health=healthy`; VM có cả tag local `v1.0` và `latest` cùng trỏ `4a81e5e83e9c`. Sau khi push commit tài liệu, quy trình POSIX được chạy lại với image `v1.0` để ghim production về bản phát hành (`version=846c014…`, `signup=true`).
 
 ## 4. Backup & restore PostgreSQL
 
@@ -166,8 +176,10 @@ Nguồn: `docs/evidence/k6-loadtest.txt`, `load-metrics.txt`, `scripts/k6.js`.
 
 ## 10. Phát hành `v1.0`
 
-- Tag annotated `v1.0` được tạo trên nhánh `main` sau khi hợp nhất toàn bộ Phần B và tài liệu; push tag kích hoạt `ci-frontend`, `ci-backend`, `cd-docker` (push `ghcr.io/quanq026/myphotox:v1.0`, `1.0`, `sha-<commit>`) và `deploy-azure` (pull `:v1.0`, retag `:latest`, recreate container, kiểm tra HTTPS `/health`).
-- Sau khi workflow tag hoàn tất, kết quả được ghi bổ sung vào `docs/evidence/release-v1.0.txt` và kiểm tra trực tiếp `GET /api/v1/config` trả `signup=true`, `GET /health` trả 200.
+- **Tag annotated `v1.0`** (tag object `68387fac3b9866d210112a13b102dbad3dad62a8`) trỏ commit `846c0146bccde389b0cf5cc3de266fb2e11be227` (`fix(ci): run Azure VM deploy script under POSIX sh and verify deployed version`). Đây là commit gồm toàn bộ Phần B, tài liệu, IaC, script an toàn và bản sửa lỗi deploy.
+- **Workflow run `51405559816`** (event `push`, ref `v1.0`): **success 4/4 job** — Frontend CI (34 s), Backend CI (68 s; `go test` config/form/api signup), Docker CD (32 s; push `ghcr.io/quanq026/myphotox:v1.0`, `:sha-846c014`, `:latest` → digest `sha256:4a81e5e83e9c610a4f6fb4f2dae061678328ca13e750528bae5efb1f4a541b38`), Deploy to Azure VM (45 s; `IMAGE_TAG=v1.0`, remote `DEPLOY_OK image=ghcr.io/quanq026/myphotox:v1.0 id=sha256:4a81e5e8...`, verify `Deployment verified … running version 846c014…`).
+- **Kiểm tra trực tiếp sau phát hành (2026-12-23 18:25 UTC):** `GET /health` → 200 `{"status":"ok","time":"2026-12-23T18:25:05Z"}`; `GET /api/v1/config` → `version=846c0146bccde389b0cf5cc3de266fb2e11be227`, `signup=True`, `authMode=password`; `GET /library/register` → 200 (16.680 bytes); VM `docker inspect myphotox` → `Image=sha256:4a81e5e8…`, `Created=2026-12-23T18:24:12Z`, `Health=healthy`; GHCR tag `v1.0`, `sha-846c014`, `latest` đều trỏ về cùng digest `4a81e5e8…`.
+- **Lịch sử & bài học:** tag `v1.0` ban đầu trỏ `8224dc9` (run `51402547860` xanh 4/4) nhưng kiểm tra VM phát hiện deploy job cũ chưa từng chạy script do `set -euo pipefail` không hợp lệ với `/bin/sh` (dash) của Azure `run-command`; `az vm run-command invoke` vẫn trả exit 0 nên job trước đó báo xanh nhầm. Đã sửa ở commit `846c014` (run main `51403847456` xác nhận deploy thật), chuyển tag `v1.0` sang `846c014` và chạy lại pipeline tag `51405559816`. Sau cùng, container `myphotox` trên VM chạy đúng image `ghcr.io/quanq026/myphotox:v1.0` (digest `4a81e5e8…`). Chi tiết: `docs/evidence/release-v1.0.txt`, `docs/evidence/ci-run-51403847456.txt`.
 
 ## 11. Hạn chế & ghi chú kỹ thuật
 
@@ -189,5 +201,6 @@ Nguồn: `docs/evidence/k6-loadtest.txt`, `load-metrics.txt`, `scripts/k6.js`.
 | [`evidence/https-cert.txt`](evidence/https-cert.txt) | Chứng chỉ Let's Encrypt, redirect HTTP→HTTPS, Grafana 401 |
 | [`evidence/k6-loadtest.txt`](evidence/k6-loadtest.txt) | Kết quả k6 load test đầy đủ |
 | [`evidence/load-metrics.txt`](evidence/load-metrics.txt) | CPU node từ Prometheus quanh thời gian load test |
-| [`evidence/ci-run-51389859849.txt`](evidence/ci-run-51389859849.txt) | Tóm tắt GitHub Actions run `51389859849` |
-| [`evidence/release-v1.0.txt`](evidence/release-v1.0.txt) | Kết quả pipeline phát hành tag `v1.0` (cập nhật sau khi chạy) |
+| [`evidence/ci-run-51389859849.txt`](evidence/ci-run-51389859849.txt) | Tóm tắt GitHub Actions run `51389859849` (main, `5803dd9`, 4/4 job success) |
+| [`evidence/ci-run-51403847456.txt`](evidence/ci-run-51403847456.txt) | Run `51403847456` (main, `846c014`): sửa deploy script POSIX sh, DEPLOY_OK + verify version; digest `sha256:1f74da4e…` |
+| [`evidence/release-v1.0.txt`](evidence/release-v1.0.txt) | Phát hành `v1.0`: run `51405559816`, jobs, GHCR digest `sha256:4a81e5e8…`, deploy DEPLOY_OK, kiểm tra public/VM |

@@ -19,7 +19,7 @@
 | Monitoring & chi phí | Prometheus + node-exporter + cAdvisor + Grafana 11 + Loki/Promtail; Azure Monitor metrics; Azure Budget `$30/tháng` alert 50/80/100%; ước tính chi phí `$44,45/tháng` từ Azure Retail Prices API | `docs/evidence/monitoring-check.txt`, `docs/test-results.md`, báo cáo mục 7–8 | 10% |
 | Backup/restore & kiểm thử | Cron `pg_dump -Fc` 02:30 hằng ngày; test restore DB tạm đối chiếu `photos=1185, albums=7, files=1192, auth_users=4`; kịch bản T1–T7; k6 load test 30 VUs/40 s | `scripts/pg_backup.sh`, `scripts/restore_test.sh`, `scripts/k6.js`, `docs/evidence/backup-restore.txt`, `docs/evidence/k6-loadtest.txt` | 12% |
 | **Phần B — Self-registration** | Backend: option/flag/env `SignUp`, `ClientConfig.SignUp`, `ClientConfig` getter, `form.Register` chống mass-assignment, `POST /api/v1/register` (validate, rate limit, quota, 409 trùng, 201 tạo user `admin`/`SuperAdmin=false`), audit log không ghi mật khẩu; Frontend: `/library/register`, nút **Create Account** ở `/library/login`; unit tests Go | `internal/form/register.go`, `internal/api/register.go`, các file `*_test.go`, `frontend/src/page/auth/register.vue`, `docs/evidence/T2-signup-flow.txt` | 12% |
-| **Phần B — CI/CD, đóng gói & phát hành** | `docker-compose.prod.yml`, `.env.example`, workflow GitHub Actions: Frontend CI, Backend CI (`go vet`, build, `go test`), Docker CD lên GHCR (`latest`, `sha-*`, `v1.0`), deploy Azure qua `az vm run-command`; sửa lỗi CI thiếu thư mục `storage`; tạo service principal `gh-myphotox-deploy`; tag phát hành `v1.0` | `.github/workflows/ci-cd.yml`, `.env.example`, `docker-compose.prod.yml`, GitHub Actions run `51389859849` (success) | 12% |
+| **Phần B — CI/CD, đóng gói & phát hành** | `docker-compose.prod.yml`, `.env.example`, workflow GitHub Actions: Frontend CI, Backend CI (`go vet`, build, `go test`), Docker CD lên GHCR (`latest`, `sha-*`, `v1.0`), deploy Azure qua `az vm run-command invoke`; sửa lỗi CI thiếu thư mục `storage`; sửa script deploy sang POSIX sh + `DEPLOY_OK`/verify version; tạo service principal `gh-myphotox-deploy`; tag phát hành annotated `v1.0` trên commit `846c014` | `.github/workflows/ci-cd.yml`, `.env.example`, `docker-compose.prod.yml`, GitHub Actions run `51405559816` (4/4 job, DEPLOY_OK), run `51403847456` (main) | 12% |
 | Tài liệu, báo cáo, slide, video | README đầy đủ, `docs/test-results.md`, `docs/contributions.md`, báo cáo PDF 10–20 trang, slide PPTX, kịch bản video demo 5–7 phút, rà soát secret trước khi push | `README.md`, `docs/report.pdf`, `docs/slides.pptx`, `docs/video-script.md`, `docs/evidence/` | 10% |
 | **Tổng** | | | **100%** |
 
@@ -35,9 +35,9 @@
 | Cảnh báo ngân sách / ước tính chi phí | Đạt | Budget `$30/tháng` alert 50/80/100%; ước tính `$44,45/tháng` |
 | Kiểm thử T1–T7 | Đạt | `docs/test-results.md` mục 2; `docs/evidence/T1-T7-phaseA.txt`, `T2-signup-flow.txt` |
 | Backup/restore DB kiểm chứng | Đạt | `docs/evidence/backup-restore.txt`; `scripts/pg_backup.sh`, `scripts/restore_test.sh` |
-| Redeploy được | Đạt | GitHub Actions `deploy-azure` (run `51389859849` success) |
+| Redeploy được | Đạt | GitHub Actions `deploy-azure`: run `51403847456` (main) và run `51405559816` (tag `v1.0`) đều `DEPLOY_OK`, verify version `846c014` qua HTTPS |
 | Dọn tài nguyên sau khi chấm | Sẵn sàng | Mục 10 `README.md`; `scripts/destroy.ps1`; `az group delete` |
-| **Điểm cộng:** CI/CD | Đạt | `.github/workflows/ci-cd.yml`; run `51389859849` 4/4 job success |
+| **Điểm cộng:** CI/CD | Đạt | `.github/workflows/ci-cd.yml`; run `51405559816` (tag `v1.0`) 4/4 job success, build/push GHCR + deploy Azure VM |
 | **Điểm cộng:** HTTPS + domain | Đạt | `https://20-24-207-66.sslip.io` (Let's Encrypt); `docs/evidence/https-cert.txt` |
 | **Điểm cộng:** backup/restore kiểm chứng | Đạt | `docs/evidence/backup-restore.txt` |
 | **Điểm cộng:** IaC | Đạt | `infra/main.bicep`, `infra/main.json`, `infra/cloud-init.yaml` |

@@ -142,15 +142,15 @@ curl.exe -s -o NUL -w "%{http_code}`n" -X POST https://20-24-207-66.sslip.io/api
 **Thao tác:**
 
 1. Chuyển tab 4 `https://github.com/quanq026/myphotox/actions`:
-   - Chỉ vào run gần nhất trên `main`: 4/4 job màu xanh — **Frontend CI**, **Backend CI**, **Docker CD (GHCR)**, **Deploy to Azure VM**.
+   - Mở run **`51405559816`** của tag `v1.0`: 4/4 job màu xanh — **Frontend CI**, **Backend CI**, **Docker CD (GHCR)**, **Deploy to Azure VM**.
    - Cuộn xuống job **Backend CI** → mở bước `go test` cho `internal/config`, `internal/form`, `internal/api`.
-   - Quay lại danh sách, mở run của tag **v1.0** (nếu có) → chỉ vào bước build/push image `ghcr.io/quanq026/myphotox:v1.0` và deploy.
+   - Mở job **Deploy to Azure VM** → chỉ vào dòng `DEPLOY_OK image=ghcr.io/quanq026/myphotox:v1.0` và bước verify version qua HTTPS; xem thêm `docs/evidence/release-v1.0.txt`.
 2. Chuyển tab 5 `README.md`: cuộn nhanh mục kiến trúc, deploy, biến môi trường, xóa tài nguyên.
 3. (Tuỳ chọn) mở `https://github.com/quanq026/myphotox/pkgs/container/myphotox` → chỉ vào tag `v1.0`, `latest`, `sha-*`.
 
 **Lời thoại:**
 
-> "Mỗi lần push lên `main` hoặc tạo tag `v*`, GitHub Actions chạy 4 job: Frontend CI quét XSS và build Vite; Backend CI chạy `go vet`, `go build`, rồi `go test` cho phần config, form và API đăng ký; Docker CD build multi-stage và đẩy image lên GHCR; cuối cùng job deploy đăng nhập Azure bằng service principal, gọi `az vm run-command` để pull image, retag và tạo lại container, sau đó kiểm tra `/health` qua HTTPS. Run `51389859849` đã pass cả 4 job, và tag `v1.0` tạo image `ghcr.io/quanq026/myphotox:v1.0`."
+> "Mỗi lần push lên `main` hoặc tạo tag `v*`, GitHub Actions chạy 4 job: Frontend CI quét XSS và build Vite; Backend CI chạy `go vet`, `go build`, rồi `go test` cho phần config, form và API đăng ký; Docker CD build multi-stage và đẩy image lên GHCR; cuối cùng job deploy đăng nhập Azure bằng service principal, gọi `az vm run-command` để pull image, retag và tạo lại container, sau đó kiểm tra `/health` qua HTTPS. Run `51405559816` trên tag `v1.0` đã pass cả 4 job, deploy thật với `DEPLOY_OK`, kiểm tra version `846c014` qua HTTPS và tạo image `ghcr.io/quanq026/myphotox:v1.0` (digest `4a81e5e8…`)."
 
 ---
 
@@ -262,7 +262,7 @@ bash /opt/myphotox/backups/restore_test.sh
 
 # 5) GitHub Actions (trên máy local)
 gh run list --limit 5
-gh run view 51389859849
+gh run view 51405559816
 ```
 
 ---

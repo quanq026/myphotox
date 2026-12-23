@@ -1,0 +1,42 @@
+GitHub Actions CI/CD verification - run 51403847456 (deploy-script fix on main)
+Repository: https://github.com/quanq026/myphotox
+Branch: main
+Commit: 846c0146bccde389b0cf5cc3de266fb2e11be227
+Message: fix(ci): run Azure VM deploy script under POSIX sh and verify deployed version
+Overall conclusion: SUCCESS (4/4 jobs)
+
+Jobs:
+- Frontend CI: success (23s) 18:13:31Z -> 18:13:54Z
+  - security:scan-xss -> PASS
+  - Vite build + precompress assets -> PASS
+- Backend CI: success (106s) 18:13:32Z -> 18:15:18Z
+  - go mod verify, go vet, go build (no TensorFlow) -> PASS
+  - mkdir -p storage
+  - go test ./internal/config -run '^(TestConfig_SignUp|TestConfig_ClientConfig/SignUpEnabled)$' -> PASS
+  - go test ./internal/form -run '^TestRegister' -> PASS
+  - go test ./internal/api -run '^TestRegisterUser$' -> PASS
+- Docker CD (GHCR): success (263s / 4m23s) 18:15:25Z -> 18:19:48Z
+  - Push ghcr.io/quanq026/myphotox images for commit 846c014
+  - Image digest: sha256:1f74da4e03230657bba8a5023142a2dd16728da54a897f299ff83c5199410016
+- Deploy to Azure VM: success (46s) 18:19:55Z -> 18:20:41Z
+  - Step "Resolve image tag": IMAGE_TAG=latest
+  - Step "Pull image and restart app on VM": az vm run-command invoke (RunShellScript, /bin/sh = dash)
+    Remote output:
+      Digest: sha256:1f74da4e03230657bba8a5023142a2dd16728da54a897f299ff83c5199410016
+      myphotox Up 2 seconds (health: starting) ghcr.io/quanq026/myphotox:latest
+      DEPLOY_OK image=ghcr.io/quanq026/myphotox:latest id=sha256:1f74da4e03230657bba8a5023142a2dd16728da54a897f299ff83c5199410016
+  - Step "Verify public HTTPS health endpoint and deployed version":
+      {"status":"ok","time":"2026-12-23T18:20:39Z"}
+      Deployment verified at https://20-24-207-66.sslip.io — running version 846c0146bccde389b0cf5cc3de266fb2e11be227
+
+Post-deploy checks (2026-12-23 18:21 UTC, local):
+- GET https://20-24-207-66.sslip.io/health -> HTTP 200 {"status":"ok","time":"2026-12-23T18:21:26Z"}
+- GET https://20-24-207-66.sslip.io/api/v1/config -> version=846c0146bccde389b0cf5cc3de266fb2e11be227, signup=True, authMode=password
+- VM ssh docker inspect myphotox -> Image=sha256:1f74da4e03230657bba8a5023142a2dd16728da54a897f299ff83c5199410016, ConfigImage=ghcr.io/quanq026/myphotox:latest, Created=2026-12-23T18:20:15.21265168Z, Health=healthy
+- VM ssh docker image inspect ghcr.io/quanq026/myphotox:latest -> RepoDigest=ghcr.io/quanq026/myphotox@sha256:1f74da4e03230657bba8a5023142a2dd16728da54a897f299ff83c5199410016, Id=sha256:1f74da4e03230657bba8a5023142a2dd16728da54a897f299ff83c5199410016
+
+Root cause fixed in this run:
+- Azure run-command RunShellScript executes scripts with /bin/sh (dash). Earlier workflow scripts began with `set -euo pipefail`, which fails immediately in dash ("set: Illegal option -o pipefail"), yet `az vm run-command invoke` still exited 0 and the job was marked success while the old container kept running (runs 51389859849 and 51402547860).
+- New remote script uses `set -eu`, pulls the resolved image tag, retags it as `latest`, recreates the myphotox container, waits until the container runs the pulled image id AND local /api/v1/status returns OK, prints `DEPLOY_OK ...`, and verifies the running container image id matches.
+- The workflow now fails if `DEPLOY_OK` is absent from the run-command output, and the public verification step waits until `/api/v1/config` reports `"version":"${GITHUB_SHA}"` before succeeding.
+- The fixed script was also executed directly on the VM against ghcr.io/quanq026/myphotox:v1.0 to confirm POSIX-sh behaviour (DEPLOY_OK, config version 8224dc9 at that step), after which the pipeline above deployed the newer build automatically.

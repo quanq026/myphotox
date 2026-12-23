@@ -513,7 +513,7 @@ def build_report():
         ["CSDL PostgreSQL/MySQL/MongoDB hoặc managed (không SQLite production)", "ĐẠT", "PostgreSQL 16 container myphotox-postgres, volume /opt/myphotox/postgres"],
         ["Secret qua biến môi trường, không đưa lên Git", "ĐẠT", ".env.example chỉ giá trị mẫu; .env/db.env trên VM chmod 600; .dockerignore/.gitignore"],
         ["Log + metric + cảnh báo ngân sách / ước tính chi phí", "ĐẠT", "Loki/Promtail + Caddy log; Prometheus/node-exporter/cAdvisor/Grafana; Azure Monitor; Budget $30 alert 50/80/100%; ước tính $44,45/tháng"],
-        ["Kiểm thử T1–T7, backup/restore, redeploy, dọn tài nguyên", "ĐẠT", "T1–T7 PASS; dump 395 KB restore khớp 4 bảng; deploy run 51389859849 success; scripts/destroy.ps1 sẵn sàng"],
+        ["Kiểm thử T1–T7, backup/restore, redeploy, dọn tài nguyên", "ĐẠT", "T1–T7 PASS; dump 395 KB restore khớp 4 bảng; deploy thực tế run 51403847456 (main) & 51405559816 (tag v1.0); scripts/destroy.ps1 sẵn sàng"],
         ["Điểm cộng: CI/CD (+0,5)", "ĐẠT", "4 job: Frontend CI, Backend CI (go test), Docker CD GHCR, Deploy Azure VM"],
         ["Điểm cộng: HTTPS + domain (+0,25) & backup/restore (+0,25)", "ĐẠT", "CN=20-24-207-66.sslip.io, HTTP 308 → HTTPS; restore_test.sh khớp photos 1185, albums 7, files 1192, auth_users 4"],
         ["Điểm cộng: IaC (+0,5) & load test + phân tích (+0,25)", "ĐẠT", "infra/main.bicep + main.json (bicep build/validate OK); k6 30 VUs/40 s: 810/810 check, 0% lỗi, p95 5,43 ms, CPU max 7,61%"],
@@ -778,22 +778,23 @@ def build_report():
         "Quy trình gồm 4 job tuần tự: <b>Frontend CI</b> và <b>Backend CI</b> chạy song song; khi cả hai pass, <b>Docker CD (GHCR)</b> build/push image; "
         "sau đó <b>Deploy to Azure VM</b> cập nhật ứng dụng đang chạy và kiểm tra health qua HTTPS công khai."
     ))
-    story.extend(img_flow(ROOT / "assets" / "ci-pipeline.png", 17.2, "Hình 4. Pipeline CI/CD hoàn tất 4/4 job trong run 51389859849 (main, commit 5803dd9)."))
+    story.extend(img_flow(ROOT / "assets" / "ci-pipeline.png", 17.2, "Hình 4. Pipeline CI/CD hoàn tất 4/4 job trong run 51405559816 (tag v1.0, commit 846c014)."))
 
     story.append(CondPageBreak(3.0 * cm))
-    story.append(H2("7.1. Kết quả run 51389859849"))
+    story.append(H2("7.1. Kết quả run 51405559816 (tag v1.0)"))
     story.append(make_table([
         ["Job", "Thời gian", "Nội dung & kết quả"],
-        ["Frontend CI", "25 s", "npm install --ignore-scripts; npm --workspace=frontend run security:scan-xss → PASS; Vite build + precompress → PASS"],
-        ["Backend CI", "344 s", "go mod verify; go vet (cmd/photoprism, internal/ai, service/hub, config); go build; kiểm tra không link TensorFlow; go test config/form/API signup → PASS"],
-        ["Docker CD (GHCR)", "344 s", "docker/build-push-action@v6; tags latest, sha-5803dd9; image digest sha256:97d1ccce…ac76 (GHCR public pull OK)"],
-        ["Deploy to Azure VM", "53 s", "azure/login@v2 (secret AZURE_CREDENTIALS); az vm run-command invoke pull/retag/compose up --force-recreate; verify HTTPS /health → PASS"],
+        ["Frontend CI", "34 s", "npm install --ignore-scripts; npm --workspace=frontend run security:scan-xss → PASS; Vite build + precompress → PASS"],
+        ["Backend CI", "68 s", "go mod verify; go vet; go build (không link TensorFlow); go test config/form/API signup → PASS"],
+        ["Docker CD (GHCR)", "32 s", "docker/build-push-action@v6; tags v1.0, latest, sha-846c014; digest sha256:4a81e5e8…a541b38 (GHCR public pull OK)"],
+        ["Deploy to Azure VM", "45 s", "azure/login@v2; az vm run-command invoke (POSIX sh) pull :v1.0, retag :latest, compose up --force-recreate; DEPLOY_OK; verify /health + version 846c014 → PASS"],
     ], [3.4, 1.7, 12.3]))
     story.append(Spacer(1, 3))
     story.append(P(
-        "<b>Sự cố CI đầu tiên & cách khắc phục:</b> run 51388639346 (commit f1477b3) pass Frontend CI nhưng Backend CI fail vì test config cố tạo thư mục storage/ trong khi checkout CI chưa có thư mục này. "
-        "Nhóm thêm bước <b>mkdir -p storage</b> trước khi chạy go test (commit 5803dd9), rerun pipeline → 4/4 job success. "
-        "Ở lần deploy đầu, Azure CLI mới đã bỏ cờ --sdk-auth nên secret AZURE_CREDENTIALS sai định dạng; nhóm tạo lại JSON {clientId, clientSecret, subscriptionId, tenantId} cho service principal gh-myphotox-deploy và cập nhật secret (không lưu giá trị trong repo)."
+        "<b>Sự cố CI & deploy đã xử lý:</b> run 51388639346 (commit f1477b3) pass Frontend CI nhưng Backend CI fail vì checkout CI chưa có thư mục storage/ → thêm bước <b>mkdir -p storage</b> (commit 5803dd9), run 51389859849 xanh 4/4 job. "
+        "Secret AZURE_CREDENTIALS ban đầu tạo theo cờ --sdk-auth (Azure CLI mới đã bỏ) → tạo lại JSON {clientId, clientSecret, subscriptionId, tenantId} cho service principal gh-myphotox-deploy. "
+        "Khi kiểm tra VM phát hiện script deploy cũ dùng <b>set -euo pipefail</b> không hợp lệ với /bin/sh (dash) của az vm run-command nên job xanh nhưng container chưa đổi; commit 846c014 viết lại script theo POSIX sh (set -eu), in DEPLOY_OK và chỉ pass khi container dùng đúng image ID mới + /api/v1/config trả đúng version. "
+        "Run main 51403847456 (commit 846c014) xác nhận deploy thật (digest 1f74da4e…); tag v1.0 trỏ commit 846c014 → run 51405559816 DEPLOY_OK với digest 4a81e5e8…"
     ))
 
     story.append(CondPageBreak(3.0 * cm))
@@ -808,9 +809,9 @@ def build_report():
 
     story.append(CondPageBreak(3.0 * cm))
     story.append(H2("7.3. Phát hành phiên bản & deploy"))
-    story.append(bullet("Tag annotated <b>v1.0</b> được đẩy lên sau khi hoàn tất tài liệu; pipeline tag build và push <b>ghcr.io/quanq026/myphotox:v1.0</b> (cùng tag semver 1.0 và sha-*) rồi deploy job pull đúng tag v1.0, retag latest và recreate container."))
-    story.append(bullet("Trên nhánh main, image được gắn tag <b>latest</b> và <b>sha-&lt;commit&gt;</b>; docker-compose.prod.yml mặc định ghim phiên bản <b>v1.0</b> để người dùng clone repo chạy ổn định."))
-    story.append(bullet("Deploy không phụ thuộc SSH: GitHub runner đăng nhập Azure bằng service principal, gọi <b>az vm run-command invoke</b> để chạy script trên VM; bước cuối kiểm tra <b>curl https://20-24-207-66.sslip.io/health</b> lặp tối đa 30 lần."))
+    story.append(bullet("Tag annotated <b>v1.0</b> (object 68387fac…) trỏ commit <b>846c014</b>; pipeline tag run <b>51405559816</b> success 4/4: build/push <b>ghcr.io/quanq026/myphotox:v1.0</b> (cùng latest và sha-846c014, digest sha256:4a81e5e8…), deploy job pull đúng :v1.0, retag latest, recreate container và xác nhận <b>DEPLOY_OK</b>."))
+    story.append(bullet("Trên nhánh main, image được gắn tag <b>latest</b> và <b>sha-&lt;commit&gt;</b>; docker-compose.prod.yml mặc định ghim <b>v1.0</b> để clone repo chạy ổn định. Sau commit tài liệu, VM được ghim lại image v1.0 — kiểm tra: /health 200, /api/v1/config version 846c014…, signup=true."))
+    story.append(bullet("Deploy không phụ thuộc SSH: GitHub runner đăng nhập Azure bằng service principal, gọi <b>az vm run-command invoke</b> (RunShellScript chạy bằng /bin/sh nên script viết theo POSIX sh: set -eu, chờ đúng image ID, in DEPLOY_OK); bước cuối kiểm tra HTTPS <b>/health</b> và <b>version</b> trong /api/v1/config bằng GITHUB_SHA."))
     story.append(Spacer(1, 12))
 
     # =====================================================================
@@ -916,7 +917,7 @@ def build_report():
         ["Hạng mục", "Kết quả"],
         ["Backup/restore", "PASS — dump 395 KB; restore DB tạm khớp photos=1185, albums=7, files=1192, auth_users=4; đã drop DB tạm"],
         ["IaC", "az bicep build exit 0; az deployment group validate → provisioningState: Succeeded với tham số mẫu"],
-        ["CI/CD", "Run 51389859849: 4/4 job success; Frontend 25 s, Backend 344 s, Docker 344 s, Deploy 53 s"],
+        ["CI/CD", "Run 51405559816 (tag v1.0): 4/4 job success; Frontend 34 s, Backend 68 s, Docker 32 s, Deploy 45 s (DEPLOY_OK + verify version)"],
     ], [3.4, 14.0]))
     story.append(Spacer(1, 12))
 
@@ -1005,11 +1006,12 @@ def build_report():
         ["docs/evidence/t7-logs.txt", "Log app, Caddy access log, Loki query (đã che token)"],
         ["docs/evidence/k6-loadtest.txt", "Kết quả k6 load test đầy đủ"],
         ["docs/evidence/load-metrics.txt", "CPU node từ Prometheus quanh load test"],
-        ["docs/evidence/ci-run-51389859849.txt", "Tóm tắt GitHub Actions run 51389859849 (4/4 job success)"],
-        ["docs/evidence/release-v1.0.txt", "Kết quả pipeline phát hành tag v1.0 (cập nhật sau khi chạy)"],
+        ["docs/evidence/ci-run-51389859849.txt", "Run 51389859849 (main, 5803dd9): 4/4 job xanh (trước khi sửa deploy script)"],
+        ["docs/evidence/ci-run-51403847456.txt", "Run 51403847456 (main, 846c014): sửa deploy POSIX sh, DEPLOY_OK + verify version; digest sha256:1f74da4e…"],
+        ["docs/evidence/release-v1.0.txt", "Phát hành v1.0: run 51405559816, GHCR digest sha256:4a81e5e8…, deploy DEPLOY_OK, kiểm tra public/VM"],
     ], [6.4, 11.0]))
 
-    story.append(CondPageBreak(3.0 * cm))
+    story.append(CondPageBreak(10.0 * cm))
     story.append(H2("11.3. Phụ lục B — Lệnh vận hành nhanh"))
     story.append(Preformatted(
         "# Check public application\n"
@@ -1049,10 +1051,10 @@ def build_report():
         ["Hạng mục", "Trạng thái", "Ghi chú"],
         ["Repo public đầy đủ source, docs, infra, scripts; không chứa secret", "ĐẠT", "github.com/quanq026/myphotox; .env.example chỉ có giá trị mẫu"],
         ["README theo checklist đề bài", "ĐẠT", "Thành viên, kiến trúc, công nghệ, chạy local, build Docker, deploy Azure, biến môi trường, test/log, backup/restore, xóa tài nguyên"],
-        ["Báo cáo PDF 10–20 trang", "ĐẠT", "docs/report.pdf (18 trang, có TOC, hình vẽ, bảng số liệu)"],
+        ["Báo cáo PDF 10–20 trang", "ĐẠT", "docs/report.pdf (17 trang, có TOC, hình vẽ, bảng số liệu)"],
         ["Slide thuyết trình", "ĐẠT", "docs/slides.pptx (17 slide, kèm speaker notes)"],
         ["Kịch bản video demo 5–7 phút", "ĐẠT", "docs/video-script.md (quay màn hình theo kịch bản trước khi nộp video)"],
-        ["Tag phát hành v1.0 + image GHCR v1.0", "ĐẠT", "git tag v1.0; workflow build/push :v1.0 và deploy lên VM"],
+        ["Tag phát hành v1.0 + image GHCR v1.0", "ĐẠT", "tag annotated v1.0 → commit 846c014; run 51405559816 build/push :v1.0 (digest 4a81e5e8…) + DEPLOY_OK"],
         ["Ứng dụng công khai HTTPS + health", "ĐẠT", "https://20-24-207-66.sslip.io/health → 200 ok"],
         ["Bảng phân công & tỷ lệ đóng góp", "ĐẠT", "docs/contributions.md (01 thành viên 100%; bổ sung nếu nhóm nhiều người)"],
         ["Dọn tài nguyên Azure sau khi chấm", "SẴN SÀNG", "scripts/destroy.ps1 hoặc az group delete -n rg-myphotox-prod --yes"],

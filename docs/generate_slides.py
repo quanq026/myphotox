@@ -141,7 +141,7 @@ rows3 = [
     ["Secret qua biến môi trường, không đưa lên Git", "ĐẠT", ".env.example chỉ giá trị mẫu • .env / db.env chmod 600 trên VM • .gitignore + .dockerignore"],
     ["Log + ít nhất 1 metric", "ĐẠT", "Loki / Promtail + Caddy access log • Prometheus + node-exporter + cAdvisor + Grafana • Azure Monitor"],
     ["Cảnh báo ngân sách + ước tính chi phí", "ĐẠT", "Azure Budget $30/tháng alert 50/80/100% • ước tính $44,45/tháng (Azure Retail Prices API)"],
-    ["T1–T7 • backup/restore • redeploy • dọn tài nguyên", "ĐẠT", "T1–T7 PASS • dump 395 KB restore khớp 4 bảng • CI run 51389859849 deploy OK • scripts/destroy.ps1"],
+    ["T1–T7 • backup/restore • redeploy • dọn tài nguyên", "ĐẠT", "T1–T7 PASS • dump 395 KB restore khớp 4 bảng • run 51405559816 DEPLOY_OK • scripts/destroy.ps1"],
     ["Điểm cộng: CI/CD (+0,5)", "ĐẠT", "4 job: Frontend CI • Backend CI (go vet, go build, go test) • Docker CD GHCR • Deploy Azure VM"],
     ["Điểm cộng: HTTPS (+0,25) & backup/restore (+0,25)", "ĐẠT", "Cert CN=20-24-207-66.sslip.io • restore: photos 1185, albums 7, files 1192, auth_users 4"],
     ["Điểm cộng: IaC (+0,5) & load test (+0,25)", "ĐẠT", "infra/main.bicep + main.json (build + validate OK) • k6 30 VUs: 810/810 check, p95 5,43 ms"],
@@ -158,7 +158,7 @@ text(s, 2.66, 6.36, 9.85, 0.46, [{"text": "Yêu cầu bắt buộc và toàn b�
                                    "size": 10.2, "color": INK}], anchor=MSO_ANCHOR.MIDDLE, margin=0.0)
 notes(s, "Bảng này đối chiếu trực tiếp với rubric của đề bài. Có 10 yêu cầu bắt buộc và 5 tiêu chí điểm cộng; "
          "tất cả đều đạt. Minh chứng nằm trong docs/test-results.md và docs/evidence: T1–T7, backup/restore, HTTPS, "
-         "CI run 51389859849, chi phí và k6. Lưu ý chi phí ước tính 44,45 USD mỗi tháng đến từ Azure Retail Prices API.")
+         "CI run 51405559816, chi phí và k6. Lưu ý chi phí ước tính 44,45 USD mỗi tháng đến từ Azure Retail Prices API.")
 
 # =========================================================================
 # 04 — Architecture
@@ -419,20 +419,20 @@ notes(s, "Chi phí được tính từ Azure Retail Prices API ngày 23/12/2026:
 s = new_slide()
 header(s, "CI/CD với GitHub Actions", "4 job tự động: test frontend + backend, build GHCR, deploy Azure VM", 11)
 pic_fit(s, ASSETS / "ci-pipeline.png", 0.62, 1.44, 12.09, 3.28)
-kpi_row(s, 4.78, [("25 s", "Frontend CI — XSS scan + Vite build"), ("344 s", "Backend CI — go vet, build, go test"),
-                  ("344 s", "Docker CD — push GHCR :latest, :sha-5803dd9"), ("53 s", "Deploy Azure VM — run-command + verify /health")],
+kpi_row(s, 4.78, [("34 s", "Frontend CI — XSS scan + Vite build"), ("68 s", "Backend CI — go vet, build, go test"),
+                  ("32 s", "Docker CD — push GHCR :v1.0, :latest, :sha-846c014"), ("45 s", "Deploy Azure VM — DEPLOY_OK + verify version")],
         x=0.62, w=12.09, h=0.92, value_size=18, label_size=8.8, accent=GREEN)
-card(s, 0.62, 5.88, 5.94, 0.96, "Sự cố CI đầu tiên & cách sửa",
-     "Run 51388639346 (f1477b3): Backend CI fail vì thiếu thư mục storage/ → thêm mkdir -p storage (5803dd9) → run 51389859849 success 4/4 job.",
+card(s, 0.62, 5.88, 5.94, 0.96, "Sự cố CI & script deploy đã sửa",
+     "Thiếu storage/ (run 51388639346) → thêm mkdir -p storage (5803dd9). Script deploy dùng pipefail bị dash báo lỗi → viết lại POSIX sh, in DEPLOY_OK + verify version (846c014).",
      accent=AMBER, fill=AMBER_BG, border=RGBColor(0xFD, 0xE6, 0x8A), title_color=AMBER, body_color=INK,
      title_size=10.8, body_size=8.8, pad=0.13)
 card(s, 6.77, 5.88, 5.94, 0.96, "AZURE_CREDENTIALS & deploy không cần SSH",
-     "Service principal gh-myphotox-deploy (Contributor trong RG); secret JSON {clientId, clientSecret, subscriptionId, tenantId}. Runner gọi az vm run-command, không mở cổng 22.",
+     "Service principal gh-myphotox-deploy (Contributor trong RG); secret JSON {clientId, clientSecret, subscriptionId, tenantId}. Runner gọi az vm run-command invoke, verify /health + version, không mở cổng 22.",
      accent=BLUE, title_size=10.8, body_size=8.8, pad=0.13)
 notes(s, "Workflow CI/CD chạy khi push main, tạo tag v* hoặc pull request. Frontend CI và Backend CI chạy song song; Backend CI có go vet, "
          "go build kiểm tra không link TensorFlow và go test cho signup. Sau khi pass, Docker CD đẩy image lên GHCR, rồi Deploy job dùng "
-         "service principal để gọi az vm run-command pull image và recreate container. Lần đầu pipeline fail do thiếu thư mục storage, "
-         "nhóm đã thêm mkdir -p storage và run 51389859849 đã pass cả 4 job.")
+         "service principal để gọi az vm run-command invoke (script POSIX sh), chờ đúng image mới và in DEPLOY_OK, sau đó kiểm tra /health và version. "
+         "Hình minh họa run 51405559816 trên tag v1.0 (4/4 job); sự cố thiếu storage/ ở run đầu và lỗi pipefail của script deploy cũ đều đã được sửa và kiểm chứng.")
 
 # =========================================================================
 # 12 — Part B: self-registration flow
@@ -579,9 +579,9 @@ s = new_slide()
 header(s, "Phát hành v1.0 & tái lập", "Tag annotated v1.0 — pipeline tự build image, deploy và kiểm tra health", 16)
 card(s, 0.62, 1.52, 5.94, 2.75, "Khi push tag v1.0",
      [{"runs": [("1. ", {"bold": True, "color": GREEN}), ("Frontend CI + Backend CI (go vet, go build, go test signup) chạy lại trên commit được tag.", {})]},
-      {"runs": [("2. ", {"bold": True, "color": GREEN}), ("Docker CD build & push ghcr.io/quanq026/myphotox:v1.0 (kèm tag 1.0 và sha-<commit>).", {})]},
-      {"runs": [("3. ", {"bold": True, "color": GREEN}), ("Deploy Azure VM: azure/login@v2 → az vm run-command → pull :v1.0 → retag :latest → recreate container myphotox.", {})]},
-      {"runs": [("4. ", {"bold": True, "color": GREEN}), ("Verify: curl https://20-24-207-66.sslip.io/health lặp tối đa 30 lần → HTTP 200.", {})]}],
+      {"runs": [("2. ", {"bold": True, "color": GREEN}), ("Docker CD build & push ghcr.io/quanq026/myphotox:v1.0 (kèm :latest, :sha-846c014).", {})]},
+      {"runs": [("3. ", {"bold": True, "color": GREEN}), ("Deploy Azure VM: azure/login@v2 → az vm run-command (POSIX sh) → pull :v1.0 → retag :latest → recreate myphotox → DEPLOY_OK.", {})]},
+      {"runs": [("4. ", {"bold": True, "color": GREEN}), ("Verify: /health 200 + version /api/v1/config = commit được tag (run 51405559816, 4/4 job).", {})]}],
      accent=BLUE, title_size=11.8, body_size=9.4, pad=0.15)
 card(s, 6.77, 1.52, 5.94, 2.75, "Tái lập từ repo public",
      [{"runs": [("git clone https://github.com/quanq026/myphotox.git", {"font": FONT_MONO, "size": 8.8, "color": NAVY})]},
@@ -591,8 +591,8 @@ card(s, 6.77, 1.52, 5.94, 2.75, "Tái lập từ repo public",
      accent=TEAL, title_size=11.8, body_size=9.4, pad=0.15)
 rel_cards = [
     ("Minh chứng phát hành", [
-        "Kết quả workflow tag, run ID, digest GHCR v1.0 và kiểm tra health được ghi tại docs/evidence/release-v1.0.txt.",
-        "Image :v1.0 nằm công khai trên GHCR cùng repo.",
+        "Run 51405559816 (4/4 job), digest GHCR v1.0 sha256:4a81e5e8… và kiểm tra health ghi tại docs/evidence/release-v1.0.txt.",
+        "Image :v1.0 công khai trên GHCR; VM đang chạy đúng image v1.0 (version 846c014…, signup=true).",
     ], GREEN, GREEN_BG, RGBColor(0xA7, 0xF3, 0xD0)),
     ("Kiểm tra sau deploy", [
         "GET /health → 200 {\"status\":\"ok\"}",
@@ -607,8 +607,8 @@ rel_cards = [
 for i, (t, body, accent, bg, bd) in enumerate(rel_cards):
     card(s, 0.62 + i * (3.91 + 0.18), 4.55, 3.91, 2.24, t, body, accent=accent, fill=bg, border=bd,
          title_color=NAVY, body_color=INK, title_size=11.4, body_size=8.8, pad=0.14)
-notes(s, "Bước phát hành cuối cùng là tạo tag annotated v1.0 và push lên GitHub. Workflow sẽ chạy lại test, build image tag v1.0, "
-         "đẩy lên GHCR rồi deploy lên VM và kiểm tra health qua HTTPS. Kết quả được ghi trong docs/evidence/release-v1.0.txt. "
+notes(s, "Bước phát hành cuối cùng là tạo tag annotated v1.0 trỏ commit 846c014 và push lên GitHub. Workflow run 51405559816 chạy lại test (4/4 job), "
+         "build image tag v1.0 (digest 4a81e5e8…), đẩy lên GHCR rồi deploy bằng script POSIX sh có DEPLOY_OK và kiểm tra version qua HTTPS. "
          "Bất kỳ ai cũng có thể clone repo công khai, dùng .env.example để chạy lại bằng Docker Compose hoặc tái tạo hạ tầng bằng Bicep. "
          "Sau khi chấm, chạy scripts/destroy.ps1 để xóa resource group.")
 

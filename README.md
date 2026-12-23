@@ -192,8 +192,8 @@ Cách triển khai đã dùng cho bản demo (tự động hoàn toàn từ GitH
    - Push lên `main` hoặc tạo tag `v1.*` sẽ chạy `.github/workflows/ci-cd.yml`:
      - `ci-frontend`: `npm run security:scan-xss`, build Vite + precompress.
      - `ci-backend`: `go mod verify`, `go vet`, `go build` (kiểm tra không dính TensorFlow), **`go test`** cho config signup, form register, API register (cần `mkdir -p storage`).
-     - `cd-docker`: build & push `ghcr.io/quanq026/myphotox` với tag `latest` (nhánh main), `sha-<sha>`, `v1.0` + semver khi đẩy tag.
-     - `deploy-azure`: đăng nhập Azure bằng secret `AZURE_CREDENTIALS` (service principal quyền Contributor trên phạm vi resource group), dùng `az vm run-command invoke` để `docker pull` image mới, retag `latest`, `docker compose up -d --no-deps --force-recreate myphotox`, rồi kiểm tra HTTPS `${vars.APP_URL}` (mặc định `https://20-24-207-66.sslip.io`) `/health`.
+     - `cd-docker`: build & push `ghcr.io/quanq026/myphotox` với tag `latest` (nhánh main), `sha-<sha>`, và `v1.0` khi đẩy tag (lưu ý `v1.0` không phải semver hợp lệ nên metadata-action không sinh thêm tag `1.0`).
+     - `deploy-azure`: đăng nhập Azure bằng secret `AZURE_CREDENTIALS` (service principal quyền Contributor trên phạm vi resource group), dùng `az vm run-command invoke` để pull image mới, retag `latest`, `docker compose up -d --no-deps --force-recreate myphotox`. Script trên VM chạy bằng `/bin/sh` (dash) nên viết theo chuẩn POSIX (`set -eu`, không dùng `pipefail`), chờ container dùng đúng image vừa pull + `/api/v1/status` OK rồi in `DEPLOY_OK`; workflow fail nếu thiếu `DEPLOY_OK`. Bước cuối kiểm tra HTTPS `${vars.APP_URL}` (mặc định `https://20-24-207-66.sslip.io`) `/health` và `version` trong `/api/v1/config` phải bằng `GITHUB_SHA`.
    - Không cần mở SSH 22 cho runner GitHub vì deploy đi qua Azure control plane.
    - Secret cần cấu hình trong GitHub repo: `AZURE_CREDENTIALS` (JSON của service principal). Tùy chọn: biến `APP_URL` nếu đổi domain/IP.
 
@@ -217,6 +217,8 @@ Cách triển khai đã dùng cho bản demo (tự động hoàn toàn từ GitH
    # GitHub Actions build image ghcr.io/quanq026/myphotox:v1.0 và tự deploy lên VM
    curl -fsS https://20-24-207-66.sslip.io/health
    ```
+
+   Kết quả thực tế: tag annotated `v1.0` trỏ commit `846c014`; run `51405559816` pass 4/4 job, push `ghcr.io/quanq026/myphotox:v1.0` (digest `sha256:4a81e5e8…`) và deploy `DEPLOY_OK`; kiểm chứng tại `docs/evidence/release-v1.0.txt`.
 
 7. **Kiểm tra sau deploy:**
 

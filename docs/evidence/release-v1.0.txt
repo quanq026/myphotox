@@ -1,0 +1,63 @@
+Release v1.0 verification — MyPhotoX
+====================================
+Repository: https://github.com/quanq026/myphotox
+Tag: v1.0 (annotated tag object 68387fac3b9866d210112a13b102dbad3dad62a8)
+Target commit: 846c0146bccde389b0cf5cc3de266fb2e11be227
+Message: fix(ci): run Azure VM deploy script under POSIX sh and verify deployed version
+Workflow run: 51405559816 (event: push tag v1.0) — SUCCESS (4/4 jobs)
+Run URL: https://github.com/quanq026/myphotox/actions/runs/51405559816
+
+Jobs (UTC, 2026-12-23):
+- Frontend CI: success — 18:22:06Z -> 18:22:40Z (34s), job id 158835932731
+  - security:scan-xss, Vite build, precompress assets
+- Backend CI: success — 18:22:03Z -> 18:23:11Z (68s), job id 158835932061
+  - go mod verify, go vet, go build, go test config/form/api signup
+- Docker CD (GHCR): success — 18:23:19Z -> 18:23:51Z (32s), job id 158836979723
+  - Docker metadata tags: ghcr.io/quanq026/myphotox:v1.0, :sha-846c014, :latest
+  - Pushed manifest digest: sha256:4a81e5e83e9c610a4f6fb4f2dae061678328ca13e750528bae5efb1f4a541b38
+- Deploy to Azure VM: success — 18:23:57Z -> 18:24:42Z (45s), job id 158837464738
+  - Resolve image tag: IMAGE_TAG=v1.0
+  - Azure login with secret AZURE_CREDENTIALS -> PASS
+  - az vm run-command invoke (RunShellScript/POSIX sh), remote stdout:
+      Digest: sha256:4a81e5e83e9c610a4f6fb4f2dae061678328ca13e750528bae5efb1f4a541b38
+      myphotox Up 2 seconds (health: starting) ghcr.io/quanq026/myphotox:latest
+      DEPLOY_OK image=ghcr.io/quanq026/myphotox:v1.0 id=sha256:4a81e5e83e9c610a4f6fb4f2dae061678328ca13e750528bae5efb1f4a541b38
+  - Verify public HTTPS health endpoint and deployed version:
+      {"status":"ok","time":"2026-12-23T18:24:39Z"} (logged during step)
+      Deployment verified at https://20-24-207-66.sslip.io — running version 846c0146bccde389b0cf5cc3de266fb2e11be227
+
+GHCR manifest check (anonymous registry API, 2026-12-23 ~18:25 UTC):
+- v1.0         -> HTTP 200, Docker-Content-Digest sha256:4a81e5e83e9c610a4f6fb4f2dae061678328ca13e750528bae5efb1f4a541b38
+- latest       -> HTTP 200, same digest sha256:4a81e5e8...a541b38
+- sha-846c014  -> HTTP 200, same digest sha256:4a81e5e8...a541b38
+
+Post-deploy checks (local, 2026-12-23 18:25 UTC):
+- GET https://20-24-207-66.sslip.io/health
+    HTTP 200 {"status":"ok","time":"2026-12-23T18:25:05Z"}
+- GET https://20-24-207-66.sslip.io/api/v1/config
+    version=846c0146bccde389b0cf5cc3de266fb2e11be227, signup=True, authMode=password
+- GET https://20-24-207-66.sslip.io/library/register
+    HTTP 200, 16.680 bytes
+- VM (ssh azureuser@20.24.207.66):
+    docker inspect myphotox ->
+      Image=sha256:4a81e5e83e9c610a4f6fb4f2dae061678328ca13e750528bae5efb1f4a541b38
+      ConfigImage=ghcr.io/quanq026/myphotox:latest
+      Created=2026-12-23T18:24:12.173927525Z  State=healthy
+    docker image inspect ghcr.io/quanq026/myphotox:v1.0 ->
+      RepoDigest=ghcr.io/quanq026/myphotox@sha256:4a81e5e83e9c610a4f6fb4f2dae061678328ca13e750528bae5efb1f4a541b38
+      Id=sha256:4a81e5e83e9c610a4f6fb4f2dae061678328ca13e750528bae5efb1f4a541b38
+    docker images: ghcr.io/quanq026/myphotox:v1.0 and :latest both point to 4a81e5e83e9c
+
+Notes / release history:
+- Earlier tag run 51402547860 (tag v1.0 on 8224dc9) built image v1.0 digest 10a368a9... but the deploy step silently did not execute
+  on the VM: Azure run-command RunShellScript uses /bin/sh (dash) and `set -euo pipefail` failed at line 1, while `az vm run-command invoke`
+  still exited 0 and the verify step only saw the previously running (healthy) container. The same issue existed for main runs 51389859849
+  and 51399130484 (no actual remote deployment).
+- Fix commit 846c014: VM script rewritten for POSIX sh (`set -eu`), waits for the newly pulled image ID to be active and local
+  /api/v1/status OK, prints DEPLOY_OK; workflow fails if DEPLOY_OK is missing; public verification now requires /api/v1/config version == GITHUB_SHA.
+  Main run 51403847456 on 846c014 passed 4/4 and actually deployed (latest digest 1f74da4e...; version check OK) — see ci-run-51403847456.txt.
+- Tag v1.0 was then moved to 846c014 (annotated tag object 68387fac); the final tag run 51405559816 verified DEPLOY_OK with image
+  ghcr.io/quanq026/myphotox:v1.0 (digest 4a81e5e8...) and public version 846c014...
+- Final production state: VM container myphotox runs the v1.0 image (digest 4a81e5e8...), public /health 200, /api/v1/config version
+  846c0146bccde389b0cf5cc3de266fb2e11be227 signup=true. After the post-release documentation commit on main (docs-only), the same POSIX
+  deploy step was applied with image v1.0 to pin production back to the release image.
