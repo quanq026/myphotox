@@ -52,20 +52,29 @@ function mountLogin({ oidcEnabled = false, oidcRedirect = false, sessionOverride
     },
   };
 
+  const router = {
+    resolve: vi.fn((route) => ({
+      href: route?.name === "register" ? "/library/register" : "/library/browse",
+    })),
+    push: vi.fn(),
+  };
+
+  const view = {
+    ...baseView,
+    enter: vi.fn(),
+    leave: vi.fn(),
+    focus: vi.fn(),
+    redirect: vi.fn(),
+  };
+
   return {
     wrapper: shallowMount(PPageLogin, {
       global: {
         mocks: {
           $config: configMock,
           $session: session,
-          $router: { resolve: vi.fn(() => ({ href: "/library/browse" })) },
-          $view: {
-            ...baseView,
-            enter: vi.fn(),
-            leave: vi.fn(),
-            focus: vi.fn(),
-            redirect: vi.fn(),
-          },
+          $router: router,
+          $view: view,
           $notify: {
             ...baseNotify,
             warn: vi.fn(),
@@ -79,6 +88,8 @@ function mountLogin({ oidcEnabled = false, oidcRedirect = false, sessionOverride
       },
     }),
     session,
+    router,
+    view,
   };
 }
 
@@ -166,6 +177,36 @@ describe("page/auth/login", () => {
     expect(wrapper.vm.useRecoveryCode).toBe(false);
     expect(wrapper.vm.code).toBe("");
     expect(wrapper.vm.enterCode).toBe(false);
+  });
+
+  it("opens the internal register page via a full redirect when signup is enabled", () => {
+    const { wrapper, view, router } = mountLogin({ configOverrides: { signup: true } });
+
+    wrapper.vm.onRegister();
+
+    expect(view.redirect).toHaveBeenCalledWith("/library/register");
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("uses the configured external registration URL when present", () => {
+    const { wrapper, view, router } = mountLogin({
+      configOverrides: { signup: true, registerUri: "https://example.com/register" },
+    });
+
+    wrapper.vm.onRegister();
+
+    expect(view.redirect).toHaveBeenCalledWith("https://example.com/register");
+    expect(router.resolve).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("does not navigate to registration when signup is disabled", () => {
+    const { wrapper, view, router } = mountLogin({ configOverrides: { signup: false } });
+
+    wrapper.vm.onRegister();
+
+    expect(view.redirect).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("surfaces a stored OIDC sign-in error via the notification toast and consumes it", () => {

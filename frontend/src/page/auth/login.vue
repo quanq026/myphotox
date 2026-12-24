@@ -338,7 +338,9 @@ export default {
       if (this.registerUri) {
         this.$view.redirect(this.registerUri);
       } else if (this.config.signup) {
-        this.$router.push({ name: "register" });
+        // The login view sets $view.preventNavigation, so router.push() would be
+        // aborted by the global navigation guard. Use a full redirect instead.
+        this.$view.redirect(this.$router.resolve({ name: "register" }).href);
       }
     },
     onUseRecoveryCode() {
