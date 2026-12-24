@@ -1,0 +1,42 @@
+MyPhotoX QA remediation — CI/CD run 51492421553 (main)
+=======================================================
+
+Run:        https://github.com/quanq026/myphotox/actions/runs/51492421553
+Event:      push to main
+Head SHA:   7323f8d3d5c2a172232017655a4c25bd4614f5c9
+Created:    2026-12-24T02:32:59Z
+Updated:    2026-12-24T02:44:58Z
+Result:     completed / success (4/4 jobs)
+
+Jobs
+----
+Frontend CI          success  02:33:04Z -> 02:34:41Z
+  - Lint (ESLint + Prettier CSS) — PASS
+  - Unit tests (supported Lite Vitest suites, test:ci) — PASS
+  - Security XSS scan — PASS
+  - Build & precompress assets — PASS
+Backend CI           success  02:33:17Z -> 02:37:33Z
+  - go mod verify, go vet, go build — PASS
+  - Unit tests (ACL, signup, config, form, register API + ownership) — PASS
+Docker CD (GHCR)     success  02:37:39Z -> 02:44:00Z
+  - Build multi-stage image, push ghcr.io/quanq026/myphotox:latest + sha-7323f8d
+Deploy to Azure VM   success  02:44:07Z -> 02:44:57Z
+  - Pull image, recreate myphotox, wait for new image ID + /api/v1/status
+  - Public verification: /health 200 and /api/v1/config version == GITHUB_SHA
+
+Live verification after deploy
+------------------------------
+GET https://20-24-207-66.sslip.io/api/v1/config
+  version=7323f8d3d5c2a172232017655a4c25bd4614f5c9
+  signup=True, authMode=password, public=False, mode=public
+GET https://20-24-207-66.sslip.io/health -> 200
+
+Notes
+-----
+- Workflow actions updated to Node 24-compatible major versions:
+  actions/checkout@v7, actions/setup-node@v7, actions/setup-go@v7,
+  docker/setup-buildx-action@v4, docker/login-action@v4,
+  docker/metadata-action@v6, docker/build-push-action@v7, azure/login@v3.
+- Frontend CI now gates on ESLint/Prettier, curated Lite Vitest (test:ci) and XSS scan.
+- Backend CI runs ./internal/auth/acl tests and the register/ownership API tests
+  (TestRegisterUser*, TestRoleUser_ACL, TestRegisterUser_AlbumOwnership).

@@ -2,6 +2,7 @@
 # Verified restore test for the local PostgreSQL container: restores the latest
 # custom-format pg_dump into a temporary database and compares row counts.
 set -euo pipefail
+umask 077
 
 DB_ENV="${DB_ENV:-/opt/myphotox/db.env}"
 BACKUP_DIR="${BACKUP_DIR:-/opt/myphotox/backups}"

@@ -1,0 +1,25 @@
+MyPhotoX QA remediation — production QA residue cleanup (2026-12-24 UTC)
+=======================================================================
+
+Cleanup 1 (02:33 UTC) — residue from the original QA pass
+---------------------------------------------------------
+Before: auth_users=19 (12 qa* accounts), albums_all=32 (2 soft-deleted QA albums atqizr2fcmopvyog, atqiz7a92mzmgrn3)
+Deleted in a single transaction: QA album links/albums, QA sessions/clients, 12 qa* auth_users.
+After:  post_users=7, post_qa_users=0, post_albums_all=30, post_qa_albums=0,
+        post_photos_active=300, post_files_active=300
+
+Cleanup 2 (02:49 UTC) — residue created by live QA verification on 7323f8d
+---------------------------------------------------------------------------
+Before: 3 qa* users, 3 QA sessions, 1 QA album (soft-deleted)
+After:  post_users=7, post_qa_users=0, post_albums_all=30, post_photos=300, post_files=300, post_sessions=14
+Remaining real accounts: admin, (anonymous), visitor, demo, signup1798046640, signup1798046664, signup1798046695
+(baseline non-QA accounts only; no QA users/clients/albums remain)
+
+Post-cleanup backup + restore verification
+------------------------------------------
+Dump: /opt/myphotox/backups/myphotox-20261224-024942.dump (mode 600)
+restore verified OK (temporary database dropped):
+  photos:     prod=300 restore=300
+  albums:     prod=30  restore=30
+  files:      prod=300 restore=300
+  auth_users: prod=7   restore=7

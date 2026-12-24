@@ -41,3 +41,11 @@ http_status=200
 time="2026-12-23T16:28:26Z" level=info msg="server: listening on 0.0.0.0:2342 [2.140781ms]"
 time="2026-12-23T16:28:26Z" level=info msg="server: disabled auto tls"
 time="2026-12-23T16:28:26Z" level=info msg="server: started as pid 1"
+
+== addendum 2026-12-24 02:47 UTC (QA remediation S7) ==
+Prometheus job myphotox added: target http://myphotox:2342/api/v1/metrics via OAuth2 client_credentials (scope read metrics, secret in separate 600 file)
+Active targets: cadvisor=up, myphotox=up, node=up, prometheus=up (4/4)
+up query: cadvisor=1, myphotox=1, node=1, prometheus=1
+App metric series scraped: 82 (photoprism_build_info version=7323f8d..., photoprism_statistics_media_count{stat="all"}=300, files=300, cameras=13)
+No OAuth/scrape error lines in Prometheus logs.
+Full details: docs/evidence/qa-metrics-prometheus.txt

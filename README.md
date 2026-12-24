@@ -37,7 +37,7 @@ https://20-24-207-66.sslip.io  ──►  Caddy (443/80, Let's Encrypt TLS, HTTP
                                   PostgreSQL 16 (container myphotox-postgres, volume /opt/myphotox/postgres)
 
 Giám sát: Prometheus + node-exporter + cAdvisor ◄── Grafana (qua Caddy) ; Loki/Promtail thu log container
-Cảnh báo: Azure Monitor metrics + Budget $30/tháng (cảnh báo 50%/80%/100%) gửi email
+Cảnh báo: Azure Monitor metrics + Budget $50/tháng (cảnh báo 50%/80%/100%) gửi email
 CI/CD: GitHub Actions (Frontend CI → Backend CI + go test → build/push GHCR → deploy Azure VM)
 ```
 
@@ -45,7 +45,7 @@ CI/CD: GitHub Actions (Frontend CI → Backend CI + go test → build/push GHCR 
 - **Truy cập:** NSG chỉ mở 80/443 cho Internet và 22 cho IP quản trị; PostgreSQL chỉ bind `127.0.0.1:5432` trong mạng Docker của VM, không lộ ra ngoài.
 - **HTTPS:** Caddy tự động xin/gia hạn chứng chỉ Let's Encrypt cho domain `20-24-207-66.sslip.io` và `grafana.20-24-207-66.sslip.io`.
 - **Dữ liệu:** ảnh gốc ở `/opt/myphotox/originals`, metadata/thumbs/log trong `/opt/myphotox/storage`, DB trong volume `/opt/myphotox/postgres`.
-- **Backup:** cron hằng ngày 02:30 chạy `pg_backup.sh` (pg_dump định dạng custom) vào `/opt/myphotox/backups/`; `restore_test.sh` kiểm chứng khôi phục sang DB tạm rồi drop.
+- **Backup:** cron hằng ngày 02:30 chạy `pg_backup.sh` (pg_dump định dạng custom, quyền 700, đọc credential từ `db.env` 600, `umask 077` nên dump tạo mới quyền 600) vào `/opt/myphotox/backups/`; `restore_test.sh` kiểm chứng khôi phục sang DB tạm rồi drop (đã verify 2026-12-24: 300 ảnh, 30 album, 300 file, 7 user khớp nhau).
 - **IaC:** Bicep tại [`infra/main.bicep`](infra/main.bicep) (VNet/Subnet, NSG, Public IP tĩnh, VM Ubuntu 24.04 + cloud-init cài Docker) và `infra/main.json` đã được `az bicep build` kiểm tra hợp lệ.
 
 ## 3. Công nghệ & dịch vụ Cloud
@@ -59,7 +59,7 @@ CI/CD: GitHub Actions (Frontend CI → Backend CI + go test → build/push GHCR 
 | Hạ tầng Cloud | Microsoft Azure: Resource Group, VNet/NSG, Public IP Standard Static, VM `Standard_B2als_v2`, Azure Monitor, Azure Budget |
 | Reverse proxy / TLS | Caddy 2 (Let's Encrypt, HTTP→HTTPS, basic auth cho Grafana) |
 | Giám sát | Prometheus, node-exporter, cAdvisor, Grafana 11, Loki + Promtail; Azure Monitor metrics + budget alert |
-| CI/CD | GitHub Actions (frontend build + XSS scan, backend vet/build + Go unit tests, GHCR image `latest`/`sha-*`/`v1.0`, deploy qua `az vm run-command`) |
+| CI/CD | GitHub Actions (frontend ESLint/Prettier + Vitest Lite `test:ci` + XSS scan + build, backend vet/build + Go unit tests ACL/ownership, GHCR image `latest`/`sha-*`/`v1.0`, deploy qua `az vm run-command` + verify version qua HTTPS) |
 | Kiểm thử | Go `testing`, Vitest/TestCafe (frontend), k6 load test, kịch bản T1–T7 |
 
 ## 4. Chạy Local
@@ -120,7 +120,7 @@ Bảo mật của API đăng ký (`internal/api/register.go`):
 - Rate limit dùng chung bucket `limiter.Login` + `limiter.Auth`; đăng ký thành công mới hoàn token.
 - Validate username (`clean.Username`, bắt buộc, ≤ 64 ký tự), email (`clean.Email` nếu có nhập), password (`PasswordLength`..72 ký tự).
 - Trùng username (kể cả user đã xóa có thể restore) → `409 Conflict`.
-- Form riêng `form.Register` **không bind** `role`, `SuperAdmin`, `CanLogin`, `id` → không thể leo thang đặc quyền; user mới luôn `provider=default`, `UserRole=admin`, `SuperAdmin=false`, `CanLogin=true`.
+- Form riêng `form.Register` **không bind** `role`, `SuperAdmin`, `CanLogin`, `id` → không thể leo thang đặc quyền; user mới luôn `provider=default`, `UserRole=user` (`RoleUser`: chỉ đọc/tìm/tải thư viện chung và tạo/sửa/xóa album **của chính mình**, không có quyền quản trị), `SuperAdmin=false`, `CanLogin=true`.
 - Giới hạn quota người dùng nếu cấu hình `UsersQuota`; audit log không ghi mật khẩu.
 
 Tài khoản demo có thể được cấp bởi quản trị viên:
@@ -185,13 +185,13 @@ Cách triển khai đã dùng cho bản demo (tự động hoàn toàn từ GitH
 
 3. **Cấu hình DNS / TLS:** dùng `sslip.io` (domain `<IP-dạng-gạch-ngang>.sslip.io` tự trỏ về IP public) hoặc trỏ bản ghi A của domain riêng về IP tĩnh; Caddy trong container `caddy` lắng nghe 80/443, tự xin Let's Encrypt và `reverse_proxy 127.0.0.1:2342`, đồng thời bảo vệ `grafana.<domain>` bằng basic auth.
 
-4. **Monitoring & cảnh báo:** Prometheus scrape node-exporter/cAdvisor/app, Grafana có sẵn datasource Prometheus + Loki và dashboard Node Exporter Full / cAdvisor / Docker monitoring. Azure Monitor ghi metric VM; Azure Budget `myphotox-monthly-budget` ($30/tháng, scope resource group) gửi cảnh báo khi chi tiêu vượt 50%/80%/100%. Chi phí ước tính thực tế ~**$44,45/tháng** (laboratory Azure for Students credit), chi tiết ở `docs/test-results.md`.
+4. **Monitoring & cảnh báo:** Prometheus scrape node-exporter/cAdvisor và app qua `GET /api/v1/metrics` (OAuth2 client_credentials scope `read metrics`, secret file riêng quyền 600, network `myphotox_default`), Grafana có sẵn datasource Prometheus + Loki và dashboard Node Exporter Full / cAdvisor / Docker monitoring. Azure Monitor ghi metric VM; Azure Budget `myphotox-monthly-budget` (**$50/tháng**, scope resource group) gửi cảnh báo khi chi tiêu vượt 50%/80%/100%. Chi phí ước tính thực tế ~**$44,45/tháng** (laboratory Azure for Students credit), chi tiết ở `docs/test-results.md`.
 
 5. **CI/CD tự động (GitHub Actions):**
 
    - Push lên `main` hoặc tạo tag `v1.*` sẽ chạy `.github/workflows/ci-cd.yml`:
-     - `ci-frontend`: `npm run security:scan-xss`, build Vite + precompress.
-     - `ci-backend`: `go mod verify`, `go vet`, `go build` (kiểm tra không dính TensorFlow), **`go test`** cho config signup, form register, API register (cần `mkdir -p storage`).
+     - `ci-frontend`: `npm run lint` (ESLint + Prettier CSS), `npm run test:ci` (Vitest Lite đã quarantine các suite Plus/Full-only), `npm run security:scan-xss`, build Vite + precompress.
+     - `ci-backend`: `go mod verify`, `go vet`, `go build` (kiểm tra không dính TensorFlow), **`go test`** cho ACL (`./internal/auth/acl`) và các nhóm config signup, form register, API register/role/ownership (cần `mkdir -p storage`).
      - `cd-docker`: build & push `ghcr.io/quanq026/myphotox` với tag `latest` (nhánh main), `sha-<sha>`, và `v1.0` khi đẩy tag (lưu ý `v1.0` không phải semver hợp lệ nên metadata-action không sinh thêm tag `1.0`).
      - `deploy-azure`: đăng nhập Azure bằng secret `AZURE_CREDENTIALS` (service principal quyền Contributor trên phạm vi resource group), dùng `az vm run-command invoke` để pull image mới, retag `latest`, `docker compose up -d --no-deps --force-recreate myphotox`. Script trên VM chạy bằng `/bin/sh` (dash) nên viết theo chuẩn POSIX (`set -eu`, không dùng `pipefail`), chờ container dùng đúng image vừa pull + `/api/v1/status` OK rồi in `DEPLOY_OK`; workflow fail nếu thiếu `DEPLOY_OK`. Bước cuối kiểm tra HTTPS `${vars.APP_URL}` (mặc định `https://20-24-207-66.sslip.io`) `/health` và `version` trong `/api/v1/config` phải bằng `GITHUB_SHA`.
    - Không cần mở SSH 22 cho runner GitHub vì deploy đi qua Azure control plane.
@@ -218,7 +218,7 @@ Cách triển khai đã dùng cho bản demo (tự động hoàn toàn từ GitH
    curl -fsS https://20-24-207-66.sslip.io/health
    ```
 
-   Kết quả thực tế: tag annotated `v1.0` trỏ commit `846c014`; run `51405559816` pass 4/4 job, push `ghcr.io/quanq026/myphotox:v1.0` (digest `sha256:4a81e5e8…`) và deploy `DEPLOY_OK`; kiểm chứng tại `docs/evidence/release-v1.0.txt`.
+   Kết quả thực tế: tag annotated `v1.0` ban đầu trỏ commit `846c014` (run `51405559816` pass 4/4 job); sau đợt QA 2026-12-24, tag `v1.0` được đồng bộ về commit production cuối cùng trên `main` và run QA `51492421553` pass 4/4 job, deploy `7323f8d`; chi tiết tại `docs/evidence/release-v1.0.txt`, `docs/evidence/qa-ci-run-51492421553.txt` và mục 12 của `docs/test-results.md`.
 
 7. **Kiểm tra sau deploy:**
 
@@ -307,14 +307,14 @@ curl -s http://127.0.0.1:3000/api/health
 ```
 
 - Grafana: <https://grafana.20-24-207-66.sslip.io/> (Caddy basic auth + tài khoản Grafana admin, mật khẩu không lưu trong repo).
-- Loki/Promtail thu log container; alert ngân sách Azure gửi email `quantran2k6@gmail.com` khi vượt 50/80/100% ngân sách $30.
+- Loki/Promtail thu log container; alert ngân sách Azure gửi email `quantran2k6@gmail.com` khi vượt 50/80/100% ngân sách $50; Prometheus scrape app metrics `/api/v1/metrics` qua OAuth2 client credentials (target `myphotox` up, xem `docs/evidence/qa-metrics-prometheus.txt`).
 - Load test k6: `k6 run scripts/k6.js` (kịch bản trong repo).
 
 ## 9. Backup & Restore
 
-- Script backup: `/opt/myphotox/backups/pg_backup.sh` — `pg_dump -Fc` vào `/opt/myphotox/backups/myphotox-YYYYMMDD-HHMMSS.dump`, giữ bản theo cửa sổ retention.
-- Cron trên VM: `30 2 * * * azureuser /opt/myphotox/backups/pg_backup.sh >> /opt/myphotox/backups/backup.log 2>&1`.
-- Kiểm chứng khôi phục: `/opt/myphotox/backups/restore_test.sh` tạo database tạm `myphotox_restore_test`, `pg_restore`, so sánh số dòng các bảng `photos`, `albums`, `files`, `auth_users` rồi drop DB tạm.
+- Script backup: `/opt/myphotox/backups/pg_backup.sh` (quyền 700, đọc `POSTGRES_*` từ `/opt/myphotox/db.env` quyền 600, không nhúng mật khẩu, `umask 077`) — `pg_dump -Fc` ra `/opt/myphotox/backups/myphotox-YYYYMMDD-HHMMSS.dump` (quyền 600), giữ bản theo cửa sổ retention 14 ngày.
+- Cron trên VM: `30 2 * * * azureuser /opt/myphotox/backups/pg_backup.sh >> /opt/myphotox/backups/backup.log 2>&1` (đã chạy 02:30 UTC, xem `docs/evidence/qa-backup-restore-20261224.txt`).
+- Kiểm chứng khôi phục: `/opt/myphotox/backups/restore_test.sh` (quyền 700, cũng đọc `db.env`) tạo database tạm `myphotox_restore_test`, `pg_restore`, so sánh số dòng các bảng `photos`, `albums`, `files`, `auth_users` rồi drop DB tạm.
 - Khôi phục thủ công khi có sự cố:
 
 ```bash

@@ -1,0 +1,48 @@
+MyPhotoX QA remediation — live API & browser verification (version 7323f8d, 2026-12-24 UTC)
+=============================================================================================
+
+Environment: https://20-24-207-66.sslip.io/ (released 7323f8d3d5c2a172232017655a4c25bd4614f5c9)
+Script: QA ad-hoc Node fetch test (same account credentials/pattern as QA pass, secrets not recorded)
+
+API verification — 18/18 PASS
+-----------------------------
+PASS health 200 ok | status=200
+PASS public config still signup/password | version=7323f8d3d5c2a172232017655a4c25bd4614f5c9 signup=true authMode=password public=false
+PASS register A 201 (override fields ignored) | status=201
+PASS register B 201 | status=201
+PASS login A 200 Role=user SuperAdmin=false | status=200 role=user superAdmin=false canLogin=true tokenLength=48
+PASS login B 200 Role=user different token | status=200 role=user superAdmin=false canLogin=true tokenLength=48
+PASS RoleUser can browse shared photos | a=200 aCount=3 b=200 bCount=3
+PASS A creates own album 201 | status=201 uidPresent=true
+PASS A reads and updates own album 200 | get=200 put=200
+PASS B cannot read/update/delete A album (404/404/404) | getB=404 putB=404 deleteB=404
+PASS A album unchanged after B attempts | status=200 titleUnchanged=true
+PASS B cannot edit A profile (403) | status=403
+PASS A cannot promote own role (403) | status=403
+PASS RoleUser denied /api/v1/metrics (403) | status=403
+PASS /api/v1/metrics requires auth (401) | status=401
+PASS OAuth token route live and rejects invalid credentials (400/401) | status=401
+PASS A deletes own album 200 then 404 | delete=200 getAfter=404
+PASS malformed JSON album 400 and health stays 200 | bad=400 health=200
+SUMMARY total=18 passed=18 failed=0 | version=7323f8d3d5c2a172232017655a4c25bd4614f5c9
+
+Browser verification (Chrome 159.0.8154.113 + Edge 159.0.4402.78)
+-----------------------------------------------------------------
+checks=8 failed=0
+PASS API register new QA user returns 201
+AXE login_desktop             violations=0   (was 3)
+AXE register_desktop          violations=0   (was 3)
+PASS Chrome UI login with registered account returns 200 and lands on browse
+AXE browse_desktop            violations=1   (was 6) — aria-required-parent critical
+     target=.nav-expand, detail: Required ARIA parent role not present: list
+     cause: explicit role="navigation" added to v-list overrode Vuetify default role="list"
+     fix: removed role="navigation" from v-list in frontend/src/component/navigation.vue
+          (keeps aria-label; VList renders role="list" so v-list-item role="listitem" is valid)
+PASS Edge cross-browser: login page -> login -> browse -> logout -> Create Account -> register (errors=[])
+PASS Duplicate registration UI returns 409 and already-exists error; form re-enabled
+PASS Invalid email UI returns 400 and invalid-name error
+PASS Mobile 390x844 login/register have no horizontal overflow
+PASS No unexpected browser console/page errors
+
+Follow-up: navigation.vue fix is included in the next main commit and re-verified after deploy;
+QA residue created by these tests was cleaned (see qa-cleanup.txt).

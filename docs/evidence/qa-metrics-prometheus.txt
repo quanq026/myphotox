@@ -1,0 +1,65 @@
+MyPhotoX QA remediation — app metrics route + Prometheus OAuth2 scrape (2026-12-24 UTC)
+======================================================================================
+
+Application routes (deployed in commit 7323f8d)
+-----------------------------------------------
+internal/server/routes.go registers:
+  POST /api/v1/oauth/token   (OAuthToken, client_credentials and other grants)
+  GET  /api/v1/metrics       (GetMetrics, AuthAccess ResourceMetrics/ActionView/AccessAll)
+
+Public endpoint checks (no credentials shown)
+---------------------------------------------
+GET  https://20-24-207-66.sslip.io/api/v1/metrics                      -> 401
+POST https://20-24-207-66.sslip.io/api/v1/oauth/token (invalid client)   -> 401
+GET  /api/v1/metrics with a regular self-registered RoleUser token      -> 403
+POST /api/v1/oauth/token (valid client_credentials)                     -> 200
+  token_type=Bearer, expires_in=86400, scope=metrics read, client_role=client
+GET  /api/v1/metrics  with that client token (scope "read metrics")     -> 200, 42 photoprism_* lines
+GET  /api/v1/photos   with the same token                               -> 403 (insufficient scope)
+
+Prometheus client & secret handling
+-----------------------------------
+- Created OAuth client via CLI inside myphotox container:
+  name=Prometheus, role=client, scope="read metrics", auth_enabled=true,
+  auth_tokens=5, auth_expires=86400. Client secret/ID are not recorded here or in logs.
+- Secret stored outside repo/config:
+  /opt/myphotox/monitoring/secrets/                 700 nobody:nogroup
+  /opt/myphotox/monitoring/secrets/prometheus_oauth_client_secret  600 nobody:nogroup
+- prometheus.yml (mode 664, contains only client_id + client_secret_file path) adds:
+    - job_name: myphotox
+      scrape_interval: 30s
+      scrape_timeout: 10s
+      metrics_path: /api/v1/metrics
+      oauth2:
+        client_secret_file: /etc/prometheus/secrets/prometheus_oauth_client_secret
+        scopes: [read, metrics]
+        token_url: http://myphotox:2342/api/v1/oauth/token
+      static_configs:
+        - targets: ["myphotox:2342"]
+- monitoring/docker-compose.yml: prometheus mounts ./secrets:/etc/prometheus/secrets:ro
+  and attaches external network myphotox_default so it can reach myphotox:2342.
+- promtool check config /etc/prometheus/prometheus.yml -> SUCCESS
+- Container recreated; networks=monitoring_default myphotox_default.
+
+Prometheus verification
+-----------------------
+Active targets:
+  cadvisor   health=up  http://cadvisor:8080/metrics
+  myphotox   health=up  http://myphotox:2342/api/v1/metrics
+  node       health=up  http://node-exporter:9100/metrics
+  prometheus health=up  http://localhost:9090/metrics
+
+Query up:
+  cadvisor   instance=cadvisor:8080       up=1
+  myphotox   instance=myphotox:2342       up=1
+  node       instance=node-exporter:9100  up=1
+  prometheus instance=localhost:9090      up=1
+
+App metric series scraped: 82 (both build/statistics/usage families; 42 lines from direct endpoint)
+Samples:
+  photoprism_build_info{edition="lite",goversion="go1.27.5",version="7323f8d3d5c2a172232017655a4c25bd4614f5c9"} 1
+  photoprism_statistics_media_count{stat="all"} 300
+  photoprism_statistics_media_count{stat="files"} 300
+  photoprism_statistics_media_count{stat="cameras"} 13
+  photoprism_statistics_media_count{stat="countries"} 5
+Prometheus logs: no OAuth/scrape error lines in the period after recreate.

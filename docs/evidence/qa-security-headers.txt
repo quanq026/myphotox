@@ -1,0 +1,36 @@
+MyPhotoX QA remediation — HTTP security headers (Caddy 2.11.9)
+=============================================================
+
+Checked: 2026-12-24 (UTC) over public HTTPS.
+Caddyfile: /opt/myphotox/caddy/Caddyfile (mode 600, backup Caddyfile.bak-20261224 kept mode 600)
+Validated with: caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile -> Valid configuration
+Reloaded with: caddy reload --adapter caddyfile --config /etc/caddy/Caddyfile
+
+Headers added in the global Caddy options block:
+  Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  X-Content-Type-Options "nosniff"
+  Referrer-Policy "strict-origin-when-cross-origin"
+  Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+
+Observed responses
+------------------
+GET https://20-24-207-66.sslip.io/library/login -> HTTP/2 200
+  content-security-policy: frame-ancestors 'none';
+  permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+  referrer-policy: strict-origin-when-cross-origin
+  strict-transport-security: max-age=31536000; includeSubDomains
+  x-content-type-options: nosniff
+  x-frame-options: DENY
+
+GET https://20-24-207-66.sslip.io/api/v1/config -> HTTP/2 200
+  permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+  referrer-policy: strict-origin-when-cross-origin
+  strict-transport-security: max-age=31536000; includeSubDomains
+  x-content-type-options: nosniff
+  x-frame-options: DENY
+
+GET https://grafana.20-24-207-66.sslip.io/ -> HTTP/2 401 (Caddy basic auth challenge)
+  permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+  referrer-policy: strict-origin-when-cross-origin
+  strict-transport-security: max-age=31536000; includeSubDomains
+  x-content-type-options: nosniff

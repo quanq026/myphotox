@@ -73,7 +73,6 @@
 
           <v-list
             nav
-            role="navigation"
             :aria-label="$gettext('Main Navigation')"
             class="nav-menu"
             bg-color="navigation"

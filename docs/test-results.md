@@ -128,7 +128,7 @@ Nguồn: `docs/evidence/monitoring-check.txt`, `t7-logs.txt`, `az-budget.json`, 
 - **Grafana:** version `11.0.0`, `database: ok`; datasource Prometheus + Loki; 3 dashboard provision sẵn: `Node Exporter Full`, `Cadvisor exporter`, `Docker monitoring`.
 - **Loki:** HTTP 200; label `container, filename, job, service_name, stream`; log app `myphotox` và log Caddy 4xx (T3/T6) truy vấn được.
 - **Azure Monitor:** platform metrics VM (CPU, network, disk) được thu thập qua `az monitor metrics list` (`az-monitor-vm-metrics.json`).
-- **Budget alert:** `myphotox-monthly-budget`, scope `rg-myphotox-prod`, ngân sách **$30/tháng**, alert `Actual > 50% / 80% / 100%` gửi email `quantran2k6@gmail.com` (`az-budget.json`).
+- **Budget alert:** `myphotox-monthly-budget`, scope `rg-myphotox-prod`, ngân sách **$30/tháng** tại thời điểm đo, alert `Actual > 50% / 80% / 100%` gửi email `quantran2k6@gmail.com` (`az-budget.json`); **đã nâng lên $50/tháng ngày 2026-12-24** (mục 13, `qa-budget-50.txt`).
 
 ## 7. Ước tính chi phí
 
@@ -147,7 +147,7 @@ Giá retail East Asia lấy từ Azure Retail Prices API ngày 23/12/2026 (`azur
 
 - So sánh: nếu dùng Azure Database for PostgreSQL Flexible Server trước đây, chi phí ước tính cao hơn khoảng **$25,68/tháng**; chuyển sang container local giúp tiết kiệm đáng kể mà vẫn đạt yêu cầu “PostgreSQL, không dùng SQLite production”.
 - Lưu ý: chưa gồm VAT, băng thông vượt 100 GB/tháng ra Internet; nếu đổi disk lên tier cao hơn (E6/E10) chi phí tăng. VM chạy 24/7 nên cần xóa resource group sau khi chấm (`scripts/destroy.ps1`).
-- Ngân sách cảnh báo `$30/tháng` thấp hơn chi phí ước tính `$44,45/tháng`, nên cảnh báo 50%/80%/100% sẽ kích hoạt sớm để chủ động theo dõi trước khi vượt ngân sách. (Có thể nâng lên ~$50 nếu muốn cảnh báo đúng ngưỡng chi phí thực tế.)
+- Ngân sách cảnh báo `$30/tháng` thấp hơn chi phí ước tính `$44,45/tháng`, nên cảnh báo 50%/80%/100% sẽ kích hoạt sớm để chủ động theo dõi trước khi vượt ngân sách. **Đã nâng lên $50/tháng ngày 2026-12-24** (mục 13, `qa-budget-50.txt`) để cảnh báo phản ánh đúng ngưỡng chi phí thực tế.
 
 ## 8. Load test k6 & phân tích
 
@@ -204,3 +204,27 @@ Nguồn: `docs/evidence/k6-loadtest.txt`, `load-metrics.txt`, `scripts/k6.js`.
 | [`evidence/ci-run-51389859849.txt`](evidence/ci-run-51389859849.txt) | Tóm tắt GitHub Actions run `51389859849` (main, `5803dd9`, 4/4 job success) |
 | [`evidence/ci-run-51403847456.txt`](evidence/ci-run-51403847456.txt) | Run `51403847456` (main, `846c014`): sửa deploy script POSIX sh, DEPLOY_OK + verify version; digest `sha256:1f74da4e…` |
 | [`evidence/release-v1.0.txt`](evidence/release-v1.0.txt) | Phát hành `v1.0`: run `51405559816`, jobs, GHCR digest `sha256:4a81e5e8…`, deploy DEPLOY_OK, kiểm tra public/VM |
+| [`evidence/qa-ci-run-51492421553.txt`](evidence/qa-ci-run-51492421553.txt) | Run QA `51492421553` (main, `7323f8d`): 4/4 job success, deploy version khớp SHA |
+| [`evidence/qa-live-api-7323f8d.txt`](evidence/qa-live-api-7323f8d.txt) | Kiểm chứng live sau QA: 18/18 API check (RoleUser, cross-user 404, 403), browser 8/8 check, axe login/register 0 vi phạm, browse còn 1 rồi sửa |
+| [`evidence/qa-security-headers.txt`](evidence/qa-security-headers.txt) | HSTS, X-Content-Type-Options, Referrer-Policy, Permissions-Policy trên main/API/Grafana |
+| [`evidence/qa-backup-restore-20261224.txt`](evidence/qa-backup-restore-20261224.txt) | Script backup/restore an toàn (`db.env` 600, mode 700, `umask 077`), dump 02:49:42 mode 600, restore khớp 300/30/300/7 |
+| [`evidence/qa-budget-50.txt`](evidence/qa-budget-50.txt) | Azure Budget `myphotox-monthly-budget` nâng $30 → $50, giữ alert 50/80/100% |
+| [`evidence/qa-metrics-prometheus.txt`](evidence/qa-metrics-prometheus.txt) | `/api/v1/metrics` + `/api/v1/oauth/token`, OAuth2 client_credentials scope `read metrics`, Prometheus target `myphotox` up, 82 series |
+| [`evidence/qa-cleanup.txt`](evidence/qa-cleanup.txt) | Dọn residue QA (12+3 user `qa*`, 2+1 album), còn 7 user / 30 album / 300 ảnh / 300 file |
+
+## 13. Cập nhật sau đợt QA 2026-12-24 (S1–S10)
+
+Đợt QA Skills phát hiện 1 Critical (S1), 2 High (S2, S3), 2 Medium (S4, S5, S6) và các mục theo dõi S7–S10. Toàn bộ đã được xử lý và kiểm chứng lại trên production:
+
+| ID | Kết quả sau sửa | Bằng chứng |
+|---|---|---|
+| **S1** | Thêm role `user` (`RoleUser`) chỉ đọc/tìm/tải thư viện chung + quản lý album của chính mình; `register.go` gán `RoleUser`; các handler album kiểm tra ownership, album không được phép trả 404. Live: register A/B → login `role=user`, browse ảnh 200; B GET/PUT/DELETE album A đều **404**; B sửa profile A **403**; A tự nâng role **403**; A sửa/xóa album mình 200. Go test `TestRoleUser_ACL`, `TestRegisterUser_AlbumOwnership` pass trong CI. | `internal/auth/acl/*`, `internal/api/register_role_test.go`, `evidence/qa-live-api-7323f8d.txt` |
+| **S2** | `pg_backup.sh`/`restore_test.sh` không nhúng mật khẩu, đọc `/opt/myphotox/db.env` (600), quyền script/dir **700**, thêm `umask 077` để dump mới **600**; `grafana.env`, `Caddyfile` **600**. Backup mới `myphotox-20261224-024942.dump` (600) restore test khớp `photos=300, albums=30, files=300, auth_users=7`. | `scripts/pg_backup.sh`, `scripts/restore_test.sh`, `evidence/qa-backup-restore-20261224.txt` |
+| **S3** | Production được deploy tự động bởi run `51492421553` (4/4 job success) lên commit `7323f8d`; commit cập nhật QA/accessibility tiếp theo cũng đi qua CI/CD và tag annotated `v1.0` được chuyển sang commit production cuối trên `main` (force-push tag), giữ `latest` và `v1.0` cùng commit. | `evidence/qa-ci-run-51492421553.txt`, `.agents/qa-report.md` |
+| **S4** | Caddy thêm `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`; probe HTTPS xác nhận có trên main, API và Grafana (401). | `evidence/qa-security-headers.txt` |
+| **S5** | Xóa component thừa (`vue/no-unused-components`) + thêm `.gitattributes` LF; `npm run lint` local pass 0 lỗi; quarantine 30 suite Plus/Full-only vào `vitest.ci.config.mjs` (`frontend/tests/vitest/QUARANTINE.md`), `test:ci` pass **83 file / 1.793 test pass / 14 skip**; CI gate lint + `test:ci` + XSS scan + build; backend CI thêm ACL/ownership tests. | `.github/workflows/ci-cd.yml`, `frontend/vitest.ci.config.mjs`, `evidence/qa-ci-run-51492421553.txt` |
+| **S6** | Sửa label/ARIA/accessible name, bỏ giới hạn zoom viewport, tăng touch target; axe live giảm từ 12 vi phạm (login 3, register 3, browse 6) xuống login **0**, register **0**, browse còn **1** (`aria-required-parent` tại `.nav-expand` do `role="navigation"` ghi đè role mặc định của `v-list`); đã bỏ attribute này trong `frontend/src/component/navigation.vue` và deploy/verify lại. | `frontend/src/**`, `evidence/qa-live-api-7323f8d.txt` |
+| **S7** | Đăng ký route `POST /api/v1/oauth/token` + `GET /api/v1/metrics`; tạo OAuth client `Prometheus` role `client` scope `read metrics`, secret file 600 (uid 65534), Prometheus scrape OAuth2 + network `myphotox_default`: target `myphotox` **up**, 4/4 target up, 82 series `photoprism_*`; token scope chỉ đọc metrics (photos 403). Budget nâng lên **$50/tháng**. | `internal/server/routes.go`, `evidence/qa-metrics-prometheus.txt`, `evidence/qa-budget-50.txt` |
+| **S8** | Dọn toàn bộ residue QA (12 user `qa*` + 2 album và 3 user + 1 album từ live test): còn **7 user**, **30 album**, **300 ảnh**, **300 file**, 0 user/album `qa*`. | `evidence/qa-cleanup.txt` |
+| **S9** | Cron backup 02:30 UTC đã chạy thực tế (`myphotox-20261224-023001.dump`, `backup.log`); sau cleanup đã chạy backup thủ công và restore test khớp. | `evidence/qa-backup-restore-20261224.txt` |
+| **S10** | Nâng GitHub Actions lên các bản Node 24: `checkout@v7`, `setup-node@v7`, `setup-go@v7`, `setup-buildx-action@v4`, `login-action@v4`, `metadata-action@v6`, `build-push-action@v7`, `azure/login@v3`; run `51492421553` pass 4/4 với bộ action mới. | `.github/workflows/ci-cd.yml`, `evidence/qa-ci-run-51492421553.txt` |

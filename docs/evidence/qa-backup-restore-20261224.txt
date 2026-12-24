@@ -1,0 +1,46 @@
+MyPhotoX QA remediation — safe backup/restore scripts & secret permissions (2026-12-24 UTC)
+==========================================================================================
+
+Scripts deployed from repo (LF, mode 700):
+  /opt/myphotox/backups/pg_backup.sh     700 azureuser:azureuser
+  /opt/myphotox/backups/restore_test.sh  700 azureuser:azureuser
+  /opt/myphotox/backups/ directory       700 azureuser:azureuser
+Both scripts read DB credentials at runtime from /opt/myphotox/db.env (mode 600)
+and no longer embed PGPASSWORD. umask 077 added so new dump files are created mode 600.
+
+File permissions verified
+-------------------------
+700 azureuser:azureuser /opt/myphotox/backups
+700 azureuser:azureuser /opt/myphotox/backups/pg_backup.sh
+700 azureuser:azureuser /opt/myphotox/backups/restore_test.sh
+600 azureuser:azureuser /opt/myphotox/.env
+600 azureuser:azureuser /opt/myphotox/db.env
+600 azureuser:azureuser /opt/myphotox/monitoring/grafana.env
+600 azureuser:azureuser /opt/myphotox/caddy/Caddyfile
+
+Fresh backup executed with the deployed script (after QA residue cleanup)
+------------------------------------------------------------------------
+-rw------- 1 azureuser azureuser 174K Dec 24 02:49 /opt/myphotox/backups/myphotox-20261224-024942.dump
+stat: 600 azureuser:azureuser 177286 bytes
+
+Restore test against the fresh dump
+-----------------------------------
+== restore-test ==
+dump: /opt/myphotox/backups/myphotox-20261224-024942.dump
+-rw------- 1 azureuser azureuser 174K Dec 24 02:49 /opt/myphotox/backups/myphotox-20261224-024942.dump
+restore completed OK
+table photos: prod=300 restore=300
+table albums: prod=30 restore=30
+table files: prod=300 restore=300
+table auth_users: prod=7 restore=7
+restore verified OK (temporary database dropped)
+
+Existing dumps/logs were restricted to mode 600; older backup pre-landscape kept as-is.
+
+Cron verification (S9)
+----------------------
+/etc/cron.d/myphotox-backup: 30 2 * * * azureuser /opt/myphotox/backups/pg_backup.sh >> /opt/myphotox/backups/backup.log 2>&1
+backup.log shows the 02:30 UTC cron run created:
+  -rw-rw-r-- 1 azureuser azureuser 175K Dec 24 02:30 /opt/myphotox/backups/myphotox-20261224-023001.dump
+(That dump predates QA residue cleanup, so albums/auth_users counts differ from current prod;
+ the fresh 02:49:42 dump above matches production exactly and is the verified baseline.)

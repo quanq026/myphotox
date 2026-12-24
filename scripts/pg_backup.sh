@@ -3,6 +3,7 @@
 # Reads credentials from /opt/myphotox/db.env (chmod 600) on the production VM;
 # never hard-code passwords in this script or commit .env/db.env to Git.
 set -euo pipefail
+umask 077
 
 DB_ENV="${DB_ENV:-/opt/myphotox/db.env}"
 BACKUP_DIR="${BACKUP_DIR:-/opt/myphotox/backups}"

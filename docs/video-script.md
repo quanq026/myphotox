@@ -53,7 +53,7 @@
 | 2:45–3:35 | 50 s | Tab 4, 5 | README, GitHub Actions 4 job success, tag `v1.0`, GHCR image |
 | 3:35–4:25 | 50 s | SSH → VM + Grafana/Loki | Docker containers, image `:v1.0`, PostgreSQL 16, log + Prometheus/Grafana |
 | 4:25–5:05 | 40 s | SSH → VM | `pg_backup.sh` + `restore_test.sh` đối chiếu row count 4 bảng |
-| 5:05–5:40 | 35 s | Azure Portal / CLI + VS Code | Budget $30 + alert 50/80/100%, ước tính $44,45/tháng, `infra/main.bicep` |
+| 5:05–5:40 | 35 s | Azure Portal / CLI + VS Code | Budget $50 + alert 50/80/100%, ước tính $44,45/tháng, `infra/main.bicep` |
 | 5:40–6:05 | 25 s | Terminal k6 hoặc biểu đồ evidence | Kết quả k6 810/810 check, 0% lỗi, p95 5,43 ms |
 | 6:05–6:30 | 25 s | Slide kết luận (slide 17) | Tóm tắt, tài liệu nộp, hướng phát triển, dọn tài nguyên sau chấm |
 
@@ -205,12 +205,12 @@ Nếu không muốn chạy lại trên production, mở `docs/evidence/backup-re
 
 **Thao tác (chọn một trong hai):**
 
-- **Cách A — Azure Portal:** mở **Cost Management → Budgets** → chỉ vào `myphotox-monthly-budget` ($30/tháng, alert 50/80/100% gửi email); mở **Cost analysis** cho `rg-myphotox-prod` nếu tải nhanh.
+- **Cách A — Azure Portal:** mở **Cost Management → Budgets** → chỉ vào `myphotox-monthly-budget` ($50/tháng, alert 50/80/100% gửi email); mở **Cost analysis** cho `rg-myphotox-prod` nếu tải nhanh.
 - **Cách B — PowerShell + VS Code:** chạy `az consumption budget list --output table` (hoặc mở ảnh `docs/assets/cost-breakdown.png`), rồi mở `infra/main.bicep` và `infra/main.parameters.example.json` cho thấy VNet, NSG, Public IP, VM, cloud-init.
 
 **Lời thoại:**
 
-> "Chi phí ước tính khoảng **44,45 USD mỗi tháng**, gồm VM 38,4 USD, đĩa 2,4 USD và IP tĩnh 3,65 USD. Chuyển PostgreSQL từ managed về container local giúp tiết kiệm khoảng 25,68 USD mỗi tháng. Ngân sách cảnh báo đặt 30 USD với ba ngưỡng 50, 80 và 100% gửi về email. Toàn bộ hạ tầng được mô tả lại bằng Bicep trong thư mục `infra`, đã build và validate thành công; sau khi chấm sẽ chạy `scripts/destroy.ps1` để xóa resource group."
+> "Chi phí ước tính khoảng **44,45 USD mỗi tháng**, gồm VM 38,4 USD, đĩa 2,4 USD và IP tĩnh 3,65 USD. Chuyển PostgreSQL từ managed về container local giúp tiết kiệm khoảng 25,68 USD mỗi tháng. Ngân sách cảnh báo đặt 50 USD với ba ngưỡng 50, 80 và 100% gửi về email. Toàn bộ hạ tầng được mô tả lại bằng Bicep trong thư mục `infra`, đã build và validate thành công; sau khi chấm sẽ chạy `scripts/destroy.ps1` để xóa resource group."
 
 ---
 
