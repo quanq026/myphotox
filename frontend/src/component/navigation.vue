@@ -149,7 +149,7 @@
               <v-list-item-title class="nav-menu-item">
                 <v-icon>mdi-play-circle</v-icon>
                 <p class="nav-item-title">
-                  {{ $gettext(`Videos`) }}
+                  {{ $gettext(`VideosSS`) }}
                 </p>
               </v-list-item-title>
               <span v-show="config.count.videos > 0" class="nav-count-item">{{ config.count.videos }}</span>
