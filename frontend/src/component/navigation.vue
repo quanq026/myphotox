@@ -73,6 +73,7 @@
 
           <v-list
             nav
+            role="navigation"
             :aria-label="$gettext('Main Navigation')"
             class="nav-menu"
             bg-color="navigation"
@@ -81,7 +82,7 @@
             :density="$vuetify.display.smAndDown ? 'compact' : 'comfortable'"
             tabindex="-1"
           >
-            <v-list-item v-if="isMini && !isRestricted" class="nav-expand" :aria-label="$gettext('Expand')" @click.stop="toggleIsMini()">
+            <v-list-item v-if="isMini && !isRestricted" class="nav-expand" role="button" tabindex="0" :aria-label="$gettext('Expand')" @click.stop="toggleIsMini()">
               <v-icon :icon="rtl ? 'mdi-chevron-left' : 'mdi-chevron-right'" class="ma-auto"></v-icon>
             </v-list-item>
 
