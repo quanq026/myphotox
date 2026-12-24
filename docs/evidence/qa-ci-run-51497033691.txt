@@ -1,0 +1,24 @@
+MyPhotoX QA remediation — CI/CD run 51497033691 (main, ddfd994)
+==============================================================
+
+Run:     https://github.com/quanq026/myphotox/actions/runs/51497033691
+Event:   push to main
+Head:    ddfd994d34ab2215df5351a78dd2fbc9683c57b5
+Created: 2026-12-24T03:04:15Z
+Updated: 2026-12-24T03:12:44Z
+Result:  completed / success (4/4 jobs)
+
+Jobs
+----
+Frontend CI           success  03:04:22Z -> 03:06:30Z
+Backend CI            success  03:04:22Z -> 03:05:22Z
+Docker CD (GHCR)      success  03:06:38Z -> 03:11:50Z
+Deploy to Azure VM    success  03:11:57Z -> 03:12:44Z
+
+Post-deploy live verification
+-----------------------------
+GET /api/v1/config -> version=ddfd994d34ab2215df5351a78dd2fbc9683c57b5
+                      signup=true, authMode=password, public=false
+GET /health        -> 200
+Browser/axe re-check -> checks 8/8 PASS, axe violations 0/0/0
+Details: docs/evidence/qa-final-ddfd994.txt

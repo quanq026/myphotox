@@ -1,0 +1,74 @@
+MyPhotoX QA remediation — final accessibility verification & deploy (2026-12-24 UTC)
+=====================================================================================
+
+Code commit verified: ddfd994d34ab2215df5351a78dd2fbc9683c57b5
+  fix(a11y): use navigation landmark and button role for expand control
+  frontend/src/component/navigation.vue:
+    - v-list role="navigation" (keeps aria-label "Main Navigation")
+    - .nav-expand role="button" tabindex="0" (Enter/Space handled by VListItem)
+
+CI/CD run: https://github.com/quanq026/myphotox/actions/runs/51497033691
+  Head SHA: ddfd994d34ab2215df5351a78dd2fbc9683c57b5
+  Result: completed / success (4/4 jobs)
+  Frontend CI  success (lint + Prettier CSS, test:ci, XSS scan, build+precompress)
+  Backend CI   success (go vet/build, targeted ACL/signup/register/ownership tests)
+  Docker CD    success (GHCR image pushed: latest + sha-ddfd994)
+  Deploy       success (image pulled, container recreated, health/version verified)
+
+Live verification
+-----------------
+GET https://20-24-207-66.sslip.io/api/v1/config
+  version=ddfd994d34ab2215df5351a78dd2fbc9683c57b5
+  signup=True, authMode=password, public=False
+GET /health -> 200
+
+Browser + axe-core re-verification (Chrome 159.0.8154.113, Edge 159.0.4402.78)
+-----------------------------------------------------------------------------
+Script: browser-extra.mjs (Playwright + axe-core WCAG 2.0/2.1/2.2 A/AA tags)
+Result: checks=8 failed=0, axeViolations=0
+
+AXE login_desktop      violations=0
+AXE register_desktop   violations=0
+AXE browse_desktop     violations=0
+  (previous code commit 412ab4f: browse had 1 critical aria-required-children
+   because role="list" contained links with role="link"; final fix above resolves)
+
+PASS API register new QA user returns 201
+PASS Chrome UI login with registered account returns 200 and lands on browse
+PASS Edge cross-browser: login page -> login -> browse -> logout -> Create Account -> register
+PASS Duplicate registration UI returns 409 and shows already-exists error
+PASS After duplicate error still on register page and submit re-enabled
+PASS Invalid email UI returns 400 and shows invalid-name error
+PASS Mobile 390x844 login/register have no horizontal overflow
+PASS No unexpected browser console/page errors
+
+QA residue cleanup after verification
+-------------------------------------
+Removed 3 qa* accounts created by post-deploy browser tests (and their sessions).
+Production counts: auth_users=7, albums=30, photos=300, files=300, sessions=14,
+qa* users=0, qa* sessions=0.
+
+Fresh backup + restore verification
+-----------------------------------
+Dump: /opt/myphotox/backups/myphotox-20261224-031534.dump
+  mode=600 azureuser:azureuser, 177657 bytes
+restore_test.sh against that dump:
+  restore completed OK
+  table photos: prod=300 restore=300
+  table albums: prod=30 restore=30
+  table files: prod=300 restore=300
+  table auth_users: prod=7 restore=7
+  restore verified OK (temporary database dropped)
+
+Security headers still present on main
+--------------------------------------
+strict-transport-security: max-age=31536000; includeSubDomains
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+x-frame-options: DENY
+content-security-policy: frame-ancestors 'none';
+
+Monitoring
+----------
+Prometheus target myphotox health=up (query up{job="myphotox"} == 1).

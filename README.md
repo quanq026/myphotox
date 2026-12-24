@@ -218,7 +218,7 @@ Cách triển khai đã dùng cho bản demo (tự động hoàn toàn từ GitH
    curl -fsS https://20-24-207-66.sslip.io/health
    ```
 
-   Kết quả thực tế: tag annotated `v1.0` ban đầu trỏ commit `846c014` (run `51405559816` pass 4/4 job); sau đợt QA 2026-12-24, tag `v1.0` được đồng bộ về commit production cuối cùng trên `main` và run QA `51492421553` pass 4/4 job, deploy `7323f8d`; chi tiết tại `docs/evidence/release-v1.0.txt`, `docs/evidence/qa-ci-run-51492421553.txt` và mục 12 của `docs/test-results.md`.
+   Kết quả thực tế: tag annotated `v1.0` ban đầu trỏ commit `846c014` (run `51405559816` pass 4/4 job); sau đợt QA 2026-12-24, các run `51492421553` (`7323f8d`), `51495336051` (`412ab4f`), `51497033691` (`ddfd994`) pass 4/4 job, axe live đạt 0/0/0 và tag `v1.0` được đồng bộ về commit production cuối cùng trên `main`; chi tiết tại `docs/evidence/qa-final-ddfd994.txt`, `docs/evidence/qa-ci-run-51497033691.txt` và mục 13 của `docs/test-results.md`.
 
 7. **Kiểm tra sau deploy:**
 
