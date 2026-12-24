@@ -9,12 +9,14 @@ var RulesMutex = &sync.Mutex{}
 var Rules = ACL{
 	ResourceFiles: Roles{
 		RoleAdmin:   GrantFullAccess,
+		RoleUser:    GrantViewSearchLibrary,
 		RoleGuest:   GrantViewShared,
 		RoleVisitor: GrantViewShared,
 		RoleClient:  GrantFullAccess,
 	},
 	ResourceFolders: Roles{
 		RoleAdmin:   GrantFullAccess,
+		RoleUser:    GrantViewSearchLibrary,
 		RoleGuest:   GrantSearchShared,
 		RoleVisitor: GrantSearchShared,
 		RoleClient:  GrantFullAccess,
@@ -29,25 +31,38 @@ var Rules = ACL{
 		RoleAdmin:  GrantFullAccess,
 		RoleClient: GrantFullAccess,
 	},
-	ResourceAlbums: GrantDefaults,
+	ResourceAlbums: Roles{
+		RoleAdmin:    GrantFullAccess,
+		RoleUser:     GrantUserAlbums,
+		RoleGuest:    GrantReactShared,
+		RoleVisitor:  GrantViewShared,
+		RoleInstance: GrantSearchShared,
+		RoleService:  GrantSearchShared,
+		RolePortal:   GrantFullAccess,
+		RoleClient:   GrantFullAccess,
+	},
 	ResourceMoments: Roles{
 		RoleAdmin:   GrantFullAccess,
+		RoleUser:    GrantViewSearchLibrary,
 		RoleGuest:   GrantSearchShared,
 		RoleVisitor: GrantSearchShared,
 		RoleClient:  GrantFullAccess,
 	},
 	ResourceCalendar: Roles{
 		RoleAdmin:   GrantFullAccess,
+		RoleUser:    GrantViewSearchLibrary,
 		RoleGuest:   GrantSearchShared,
 		RoleVisitor: GrantSearchShared,
 		RoleClient:  GrantFullAccess,
 	},
 	ResourcePeople: Roles{
 		RoleAdmin:  GrantFullAccess,
+		RoleUser:   GrantViewSearchLibrary,
 		RoleClient: GrantFullAccess,
 	},
 	ResourcePlaces: Roles{
 		RoleAdmin:    GrantFullAccess,
+		RoleUser:     GrantViewSearchLibrary,
 		RoleGuest:    GrantReactShared,
 		RoleVisitor:  GrantViewShared,
 		RoleInstance: GrantUseOwn,
@@ -57,15 +72,18 @@ var Rules = ACL{
 	},
 	ResourceLabels: Roles{
 		RoleAdmin:  GrantFullAccess,
+		RoleUser:   GrantViewSearchLibrary,
 		RoleClient: GrantFullAccess,
 	},
 	ResourceCameras: Roles{
 		RoleAdmin:   GrantFullAccess,
+		RoleUser:    GrantViewSearchLibrary,
 		RoleService: GrantFullAccess,
 		RoleClient:  GrantFullAccess,
 	},
 	ResourceLenses: Roles{
 		RoleAdmin:   GrantFullAccess,
+		RoleUser:    GrantViewSearchLibrary,
 		RoleService: GrantFullAccess,
 		RoleClient:  GrantFullAccess,
 	},
@@ -77,6 +95,7 @@ var Rules = ACL{
 	},
 	ResourceSettings: Roles{
 		RoleAdmin:   GrantFullAccess,
+		RoleUser:    GrantViewUpdateOwn,
 		RoleGuest:   GrantViewUpdateOwn,
 		RoleVisitor: GrantViewOwn,
 		RolePortal:  GrantFullAccess,
@@ -89,15 +108,18 @@ var Rules = ACL{
 	ResourcePasscode: Roles{
 		RoleAdmin:  GrantFullAccess,
 		RolePortal: GrantFullAccess,
+		RoleUser:   GrantConfigureOwn,
 		RoleGuest:  GrantConfigureOwn,
 	},
 	ResourcePassword: Roles{
 		RoleAdmin:  GrantFullAccess,
 		RolePortal: GrantFullAccess,
+		RoleUser:   GrantUpdateOwn,
 		RoleGuest:  GrantUpdateOwn,
 	},
 	ResourceUsers: Roles{
 		RoleAdmin:    GrantManageOwn,
+		RoleUser:     GrantViewUpdateOwn,
 		RoleGuest:    GrantViewUpdateOwn,
 		RoleInstance: GrantViewOwn,
 		RoleService:  GrantViewOwn,

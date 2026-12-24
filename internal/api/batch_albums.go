@@ -72,9 +72,11 @@ func BatchAlbumsDelete(router *gin.RouterGroup) {
 		deleted := 0
 		conf := get.Config()
 
-		// Flag matching albums as deleted.
+		// Flag matching albums as deleted, skipping albums the session may not modify.
 		for _, a := range albums {
-			if deleteErr := a.Delete(); deleteErr != nil {
+			if !albumEditableBySession(s, a) {
+				continue
+			} else if deleteErr := a.Delete(); deleteErr != nil {
 				log.Errorf("albums: %s (delete)", deleteErr)
 			} else {
 				if conf.BackupAlbums() {

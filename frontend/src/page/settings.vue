@@ -47,8 +47,6 @@ export default {
     const isDemo = this.$config.isDemo();
     const isPublic = this.$config.isPublic();
     const isPortal = this.$config.isPortal();
-    const isSuperAdmin = this.$session.isSuperAdmin();
-    const hasScope = this.$session.hasScope();
 
     const tabs = [
       {

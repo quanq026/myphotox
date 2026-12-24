@@ -171,6 +171,9 @@ func CreateAlbum(router *gin.RouterGroup) {
 			if !album.Deleted() {
 				c.JSON(http.StatusOK, album)
 				return
+			} else if !albumEditableBySession(s, *album) {
+				AbortAlbumNotFound(c)
+				return
 			} else if err := album.Restore(); err != nil {
 				// Report unexpected error.
 				log.Errorf("album: %s (restore)", err)
@@ -227,6 +230,9 @@ func UpdateAlbum(router *gin.RouterGroup) {
 		album, err := query.AlbumByUID(uid)
 
 		if err != nil {
+			AbortAlbumNotFound(c)
+			return
+		} else if !albumEditableBySession(s, album) {
 			AbortAlbumNotFound(c)
 			return
 		}
@@ -308,6 +314,9 @@ func DeleteAlbum(router *gin.RouterGroup) {
 		if err != nil {
 			AbortAlbumNotFound(c)
 			return
+		} else if !albumEditableBySession(s, album) {
+			AbortAlbumNotFound(c)
+			return
 		}
 
 		albumMutex.Lock()
@@ -387,6 +396,9 @@ func LikeAlbum(router *gin.RouterGroup) {
 		if err != nil {
 			AbortAlbumNotFound(c)
 			return
+		} else if !albumEditableBySession(s, album) {
+			AbortAlbumNotFound(c)
+			return
 		}
 
 		if err = album.Update("AlbumFavorite", true); err != nil {
@@ -436,6 +448,9 @@ func DislikeAlbum(router *gin.RouterGroup) {
 		album, err := query.AlbumByUID(uid)
 
 		if err != nil {
+			AbortAlbumNotFound(c)
+			return
+		} else if !albumEditableBySession(s, album) {
 			AbortAlbumNotFound(c)
 			return
 		}
@@ -491,6 +506,9 @@ func CloneAlbums(router *gin.RouterGroup) {
 		if err != nil {
 			AbortAlbumNotFound(c)
 			return
+		} else if !albumEditableBySession(s, album) {
+			AbortAlbumNotFound(c)
+			return
 		}
 
 		var frm form.Selection
@@ -515,6 +533,8 @@ func CloneAlbums(router *gin.RouterGroup) {
 
 			if queryErr != nil {
 				log.Errorf("album: %s", queryErr)
+				continue
+			} else if !albumViewableBySession(s, cloneAlbum) {
 				continue
 			}
 
@@ -592,6 +612,9 @@ func AddPhotosToAlbum(router *gin.RouterGroup) {
 
 		switch {
 		case err != nil, !album.HasID():
+			AbortAlbumNotFound(c)
+			return
+		case !albumEditableBySession(s, album):
 			AbortAlbumNotFound(c)
 			return
 		case frm.Empty():
@@ -716,6 +739,9 @@ func RemovePhotosFromAlbum(router *gin.RouterGroup) {
 			AbortAlbumNotFound(c)
 			return
 		} else if !album.HasID() {
+			AbortAlbumNotFound(c)
+			return
+		} else if !albumEditableBySession(s, album) {
 			AbortAlbumNotFound(c)
 			return
 		}

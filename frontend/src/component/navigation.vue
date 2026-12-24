@@ -3,7 +3,7 @@
     <template v-if="visible">
       <template v-if="$vuetify.display.smAndDown">
         <v-toolbar position="fixed" flat density="compact" color="navigation" class="nav-small elevation-2" @click.stop.prevent>
-          <v-btn icon variant="text" class="bg-transparent nav-logo" @click.stop.prevent="toggleDrawer">
+          <v-btn icon variant="text" class="bg-transparent nav-logo" :aria-label="$gettext('Home')" @click.stop.prevent="toggleDrawer">
             <img :src="appIcon" :alt="appName" :class="{ 'animate-hue': indexing }" />
           </v-btn>
           <v-toolbar-title class="nav-toolbar-title">
@@ -13,6 +13,7 @@
             icon="mdi-dots-vertical"
             variant="text"
             class="nav-mobile-menu-trigger elevation-0"
+            :aria-label="$gettext('Open Menu')"
             :ripple="false"
             @click.stop.prevent="speedDial = true"
           ></v-btn>
@@ -20,7 +21,7 @@
       </template>
       <template v-else-if="!auth">
         <v-toolbar flat :density="$vuetify.display.smAndDown ? 'compact' : 'default'" color="navigation" class="nav-small">
-          <v-btn icon variant="text" class="bg-transparent nav-logo">
+          <v-btn icon variant="text" class="bg-transparent nav-logo" :aria-label="$gettext('Home')">
             <img :src="appIcon" :alt="appName" />
           </v-btn>
           <v-toolbar-title class="nav-toolbar-title">
@@ -30,6 +31,7 @@
             icon="mdi-dots-vertical"
             variant="text"
             class="nav-mobile-menu-trigger elevation-0"
+            :aria-label="$gettext('Open Menu')"
             :ripple="false"
             @click.stop.prevent="speedDial = true"
           ></v-btn>
@@ -56,6 +58,7 @@
                     class="nav-minimize hidden-sm-and-down"
                     :ripple="false"
                     :title="$gettext('Minimize')"
+                    :aria-label="$gettext('Minimize')"
                     @click.stop.prevent="toggleIsMini()"
                   >
                     <v-icon :icon="rtl ? 'mdi-chevron-right' : 'mdi-chevron-left'"></v-icon>
@@ -70,6 +73,8 @@
 
           <v-list
             nav
+            role="navigation"
+            :aria-label="$gettext('Main Navigation')"
             class="nav-menu"
             bg-color="navigation"
             color="primary"
@@ -77,11 +82,11 @@
             :density="$vuetify.display.smAndDown ? 'compact' : 'comfortable'"
             tabindex="-1"
           >
-            <v-list-item v-if="isMini && !isRestricted" class="nav-expand" @click.stop="toggleIsMini()">
+            <v-list-item v-if="isMini && !isRestricted" class="nav-expand" :aria-label="$gettext('Expand')" @click.stop="toggleIsMini()">
               <v-icon :icon="rtl ? 'mdi-chevron-left' : 'mdi-chevron-right'" class="ma-auto"></v-icon>
             </v-list-item>
 
-            <v-list-item v-if="isMini && $config.feature('search')" to="/browse" variant="text" class="nav-browse" :ripple="false" @click.stop="">
+            <v-list-item v-if="isMini && $config.feature('search')" to="/browse" variant="text" class="nav-browse" :aria-label="$gettext('Pictures')" :ripple="false" @click.stop="">
               <v-icon class="ma-auto">mdi-image-multiple</v-icon>
             </v-list-item>
             <v-list-item
@@ -101,7 +106,7 @@
               <span v-if="config.count.photos > 0" class="nav-count-item">{{ config.count.photos }}</span>
             </v-list-item>
 
-            <v-list-item v-if="isMini" v-show="$config.feature('albums')" to="/albums" variant="text" class="nav-albums" :ripple="false" @click.stop="">
+            <v-list-item v-if="isMini" v-show="$config.feature('albums')" to="/albums" variant="text" class="nav-albums" :aria-label="$gettext('Albums')" :ripple="false" @click.stop="">
               <v-icon class="ma-auto">mdi-bookmark</v-icon>
             </v-list-item>
             <v-list-item
@@ -127,6 +132,7 @@
               :to="{ name: 'videos' }"
               variant="text"
               class="nav-video nav-videos"
+              :aria-label="$gettext('Videos')"
               :ripple="false"
               @click.stop=""
             >
@@ -154,6 +160,7 @@
               :to="{ name: 'favorites' }"
               variant="text"
               class="nav-favorites"
+              :aria-label="$gettext('Favorites')"
               :ripple="false"
               @click.stop=""
             >
@@ -181,6 +188,7 @@
               :to="{ name: 'folders' }"
               variant="text"
               class="nav-folders"
+              :aria-label="$gettext('Folders')"
               :ripple="false"
               @click.stop=""
             >
@@ -208,6 +216,7 @@
               :to="{ name: 'archive' }"
               variant="text"
               class="nav-archive"
+              :aria-label="$gettext('Archive')"
               :ripple="false"
               @click.stop=""
             >
@@ -237,6 +246,7 @@
                 :to="{ name: 'settings' }"
                 variant="text"
                 class="nav-settings"
+                :aria-label="$gettext('Settings')"
                 :ripple="false"
                 @click.stop=""
               >
@@ -320,7 +330,7 @@
                   <p class="text-caption opacity-70">{{ accountInfo }}</p>
                 </div>
                 <div class="text-center">
-                  <v-btn icon="mdi-dots-vertical" variant="text" :elevation="0"></v-btn>
+                  <v-btn icon="mdi-dots-vertical" variant="text" :elevation="0" :aria-label="$gettext('Account')"></v-btn>
                 </div>
               </template>
             </p-auth-menu>
@@ -443,7 +453,6 @@ export default {
     const isReadOnly = this.$config.get("readonly");
     const isRestricted = this.$config.deny("photos", "access_library");
     const isSuperAdmin = this.$session.isSuperAdmin();
-    const tier = this.$config.getTier();
 
     return {
       links,

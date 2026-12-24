@@ -165,6 +165,8 @@
               <button
                 v-if="canShare && album.LinkCount > 0"
                 class="action-share"
+                :aria-label="$gettext('Share')"
+                :title="$gettext('Share')"
                 @touchstart.stop="input.touchStart($event, index)"
                 @touchend.stop="onShare($event, index)"
                 @touchmove.stop.prevent
@@ -174,6 +176,8 @@
               </button>
               <button
                 class="input-select"
+                :aria-label="$gettext('Select')"
+                :title="$gettext('Select')"
                 @touchstart.stop="input.touchStart($event, index)"
                 @touchend.stop="onSelect($event, index)"
                 @touchmove.stop.prevent
@@ -184,6 +188,8 @@
               </button>
               <button
                 class="input-favorite"
+                :aria-label="album.Favorite ? $gettext('Remove from Favorites') : $gettext('Add to Favorites')"
+                :title="album.Favorite ? $gettext('Remove from Favorites') : $gettext('Add to Favorites')"
                 @touchstart.stop="input.touchStart($event, index)"
                 @touchend.stop="toggleLike($event, index)"
                 @touchmove.stop.prevent

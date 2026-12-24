@@ -11,7 +11,7 @@
     @update:model-value="onToggle"
   >
     <template #activator="{ props }">
-      <div v-bind="props" class="nav-user-activator clickable" :title="$gettext('Account')">
+      <div v-bind="props" class="nav-user-activator clickable" role="button" tabindex="0" :aria-label="$gettext('Account')" :title="$gettext('Account')">
         <slot></slot>
       </div>
     </template>

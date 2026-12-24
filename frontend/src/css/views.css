@@ -574,6 +574,7 @@
 .cards-view .result .meta button,
 .cards-view .result .meta .meta-details button {
     display: block;
+    min-height: 24px;
 }
 
 .cards-view .result .meta,

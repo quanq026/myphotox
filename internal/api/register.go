@@ -107,21 +107,21 @@ func RegisterUser(router *gin.RouterGroup) {
 		}
 
 		// Respect the configured user quota, if any.
-		if conf.UsersQuotaReached(acl.RoleAdmin) {
+		if conf.UsersQuotaReached(acl.RoleUser) {
 			event.AuditWarn([]string{clientIp, "create account", clean.LogQuote(userName), authn.ErrUsersQuotaExceeded.Error()})
 			AbortQuotaExceeded(c)
 			return
 		}
 
-		// New accounts receive the admin role, which is required for full library access in this
-		// edition, but never super admin privileges. The role is assigned here and cannot be
-		// supplied by the request, so visitors cannot escalate their privileges.
+		// New accounts receive the restricted user role, which grants read-only access to the shared
+		// library and management of their own albums, but never admin or super admin privileges. The
+		// role is assigned here and cannot be supplied by the request, so visitors cannot escalate.
 		f := form.User{
 			UserName:     userName,
 			AuthProvider: authn.ProviderDefault.String(),
 			UserEmail:    userEmail,
 			DisplayName:  displayName,
-			UserRole:     acl.RoleAdmin.String(),
+			UserRole:     acl.RoleUser.String(),
 			CanLogin:     true,
 			Password:     password,
 		}

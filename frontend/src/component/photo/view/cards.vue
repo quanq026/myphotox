@@ -95,6 +95,8 @@
             <button
               v-if="(m.Type !== 'image' && m.Type !== 'video') || selectMode || m.isStack()"
               class="input-open"
+              :aria-label="$gettext('Open')"
+              :title="$gettext('Open')"
               @touchstart.stop="input.touchStart($event, index)"
               @touchend.stop="onOpen($event, index, !isSharedView)"
               @touchmove.stop
@@ -128,6 +130,8 @@
             -->
             <button
               class="input-select"
+              :aria-label="$gettext('Select')"
+              :title="$gettext('Select')"
               @touchstart.stop="input.touchStart($event, index)"
               @touchend.stop="onSelect($event, index)"
               @touchmove.stop
@@ -140,6 +144,8 @@
             <button
               v-if="!isSharedView"
               class="input-favorite"
+              :aria-label="m.Favorite ? $gettext('Remove from Favorites') : $gettext('Add to Favorites')"
+              :title="m.Favorite ? $gettext('Remove from Favorites') : $gettext('Add to Favorites')"
               @touchstart.stop="input.touchStart($event, index)"
               @touchend.stop="toggleLike($event, index)"
               @touchmove.stop

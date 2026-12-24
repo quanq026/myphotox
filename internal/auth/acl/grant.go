@@ -85,6 +85,24 @@ var (
 		AccessLibrary: true,
 		ActionView:    true,
 	}
+	// GrantViewSearchLibrary grants read-only access to the shared library, including search and download.
+	GrantViewSearchLibrary = Grant{
+		AccessLibrary:  true,
+		AccessOwn:      true,
+		ActionSearch:   true,
+		ActionView:     true,
+		ActionDownload: true,
+	}
+	// GrantUserAlbums grants management of the account's own albums without whole-library album access.
+	GrantUserAlbums = Grant{
+		AccessOwn:      true,
+		ActionSearch:   true,
+		ActionView:     true,
+		ActionCreate:   true,
+		ActionUpdate:   true,
+		ActionDelete:   true,
+		ActionDownload: true,
+	}
 	GrantViewAll = Grant{
 		AccessAll:  true,
 		AccessOwn:  true,
@@ -156,6 +174,7 @@ var (
 // GrantDefaults defines default grants for all supported roles.
 var GrantDefaults = Roles{
 	RoleAdmin:    GrantFullAccess,
+	RoleUser:     GrantViewSearchLibrary,
 	RoleGuest:    GrantReactShared,
 	RoleVisitor:  GrantViewShared,
 	RoleInstance: GrantSearchShared,

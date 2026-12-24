@@ -338,8 +338,6 @@ import { MaxLength as PhotoMaxLength } from "model/photo";
 import { MaxLength as AlbumMaxLength } from "model/album";
 import { MaxLength as LabelMaxLength } from "model/label";
 import { rules } from "common/form";
-import PMetaLocationDialog from "component/meta/location/dialog.vue";
-import PMetaLocationInput from "component/meta/location/input.vue";
 import PInputChipSelector from "component/input/chip-selector.vue";
 import $util from "common/util";
 import typeaheadCache from "common/typeahead-cache";
@@ -351,8 +349,6 @@ export default {
   name: "PPhotoBatchEdit",
   components: {
     IconLivePhoto,
-    PMetaLocationDialog,
-    PMetaLocationInput,
     PInputChipSelector,
   },
   props: {

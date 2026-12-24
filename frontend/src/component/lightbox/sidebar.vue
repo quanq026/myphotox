@@ -268,7 +268,6 @@ import { Album, MaxLength as AlbumMaxLength } from "model/album";
 import { MaxLength as LabelMaxLength } from "model/label";
 import { MaxLength as PhotoMaxLength } from "model/photo";
 import { MaxLength as SubjectMaxLength } from "model/subject";
-import PMap from "component/map.vue";
 import PMetaDatetimeDialog from "component/meta/datetime/dialog.vue";
 import PMetaCameraDialog from "component/meta/camera/dialog.vue";
 import PMetaLocationDialog from "component/meta/location/dialog.vue";
@@ -278,7 +277,6 @@ import PLightboxSidebarToolbar from "component/lightbox/sidebar/toolbar.vue";
 export default {
   name: "PLightboxSidebar",
   components: {
-    PMap,
     PMetaDatetimeDialog,
     PMetaCameraDialog,
     PMetaLocationDialog,

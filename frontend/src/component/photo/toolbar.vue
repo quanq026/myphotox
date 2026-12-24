@@ -67,9 +67,9 @@
           group
           class="ms-1"
         >
-          <v-btn value="cards" icon="mdi-view-column" class="ps-1 action-view-cards" @click="setView('cards')"></v-btn>
-          <v-btn v-if="listView" value="list" icon="mdi-view-list" class="action-view-list" @click="setView('list')"></v-btn>
-          <v-btn value="mosaic" icon="mdi-view-comfy" class="pe-1 action-view-mosaic" @click="setView('mosaic')"></v-btn>
+          <v-btn value="cards" icon="mdi-view-column" class="ps-1 action-view-cards" :aria-label="$gettext('Cards View')" :title="$gettext('Cards View')" @click="setView('cards')"></v-btn>
+          <v-btn v-if="listView" value="list" icon="mdi-view-list" class="action-view-list" :aria-label="$gettext('List View')" :title="$gettext('List View')" @click="setView('list')"></v-btn>
+          <v-btn value="mosaic" icon="mdi-view-comfy" class="pe-1 action-view-mosaic" :aria-label="$gettext('Mosaic View')" :title="$gettext('Mosaic View')" @click="setView('mosaic')"></v-btn>
         </v-btn-toggle>
 
         <v-btn

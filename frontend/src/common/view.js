@@ -5,14 +5,7 @@ import { getAppSessionStorage, getAppStorage } from "common/storage";
 const TouchStartEvent = "touchstart";
 const TouchMoveEvent = "touchmove";
 
-// Selector for the document's viewport meta tag.
-const ViewportMetaSelector = 'meta[name="viewport"]';
-
-// Viewport content that disables the browser's native pinch-zoom of the whole page.
-const ViewportNoZoom = "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no";
-
-// Token in a viewport content string indicating native zoom is already disabled.
-const ViewportNoZoomToken = "user-scalable=no";
+// Native pinch-zoom stays enabled; overlays no longer modify the viewport meta tag.
 
 // True if debug and/or trace logs should be recorded.
 const debug = window.__CONFIG__?.debug;
@@ -848,44 +841,14 @@ export class View {
     return setFocus(el, selector, scroll);
   }
 
-  // disableNativeZoom locks the viewport so the browser can't pinch-zoom the whole page
-  // while an overlay (e.g. the lightbox) handles zoom itself; restoreNativeZoom restores
-  // the saved content. Idempotent; assumes one active overlay (savedViewportContent is
-  // app-global), which View.apply() upholds by locking only for the top-of-stack view.
+  // Native pinch-zoom must remain available for accessibility (WCAG 1.4.4),
+  // so overlays such as the lightbox no longer lock the viewport meta tag.
   disableNativeZoom() {
-    if (this.savedViewportContent) {
-      return;
-    }
-
-    const viewport = document.querySelector(ViewportMetaSelector);
-
-    if (!viewport) {
-      return;
-    }
-
-    const content = viewport.getAttribute("content") || "";
-
-    // Nothing to restore if the base viewport already blocks zoom (e.g. the Zoom setting is off).
-    if (content.includes(ViewportNoZoomToken)) {
-      return;
-    }
-
-    this.savedViewportContent = content;
-    viewport.setAttribute("content", ViewportNoZoom);
+    this.savedViewportContent = "";
   }
 
-  // restoreNativeZoom restores the viewport content saved by disableNativeZoom, if any.
+  // restoreNativeZoom clears any legacy saved state without touching the viewport.
   restoreNativeZoom() {
-    if (!this.savedViewportContent) {
-      return;
-    }
-
-    const viewport = document.querySelector(ViewportMetaSelector);
-
-    if (viewport) {
-      viewport.setAttribute("content", this.savedViewportContent);
-    }
-
     this.savedViewportContent = "";
   }
 

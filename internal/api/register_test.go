@@ -155,7 +155,8 @@ func TestRegisterUser(t *testing.T) {
 
 		m := entity.FindUserByName("newmember3")
 		require.NotNil(t, m)
-		assert.Equal(t, acl.RoleAdmin, m.AclRole())
+		assert.Equal(t, acl.RoleUser, m.AclRole())
+		assert.False(t, m.IsAdmin())
 		assert.False(t, m.SuperAdmin)
 		assert.True(t, m.CanLogin)
 		assert.Equal(t, "newmember3@example.com", m.UserEmail)
@@ -176,7 +177,8 @@ func TestRegisterUser(t *testing.T) {
 
 		m := entity.FindUserByName("newmember4")
 		require.NotNil(t, m)
-		assert.Equal(t, acl.RoleAdmin, m.AclRole())
+		assert.Equal(t, acl.RoleUser, m.AclRole())
+		assert.False(t, m.IsAdmin())
 		assert.False(t, m.SuperAdmin)
 		assert.True(t, m.CanLogin)
 	})

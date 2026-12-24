@@ -41,6 +41,7 @@ func registerRoutes(router *gin.Engine, conf *config.Config) {
 	api.CreateSession(APIv1)
 	api.GetSession(APIv1)
 	api.DeleteSession(APIv1)
+	api.OAuthToken(APIv1)
 
 	// User Self-Registration.
 	api.RegisterUser(APIv1)
@@ -136,6 +137,7 @@ func registerRoutes(router *gin.Engine, conf *config.Config) {
 	api.BatchPhotosDelete(APIv1)
 
 	// Technical Endpoints.
+	api.GetMetrics(APIv1)
 	api.GetSvg(APIv1)
 	api.GetStatus(APIv1)
 	api.GetErrors(APIv1)

@@ -2,6 +2,10 @@
   <v-icon
     :icon="icon"
     :aria-label="label"
+    role="button"
+    tabindex="0"
+    size="24"
+    class="p-input-action"
     @mousedown.prevent
     @click="onClick"
     @keydown.enter.space.prevent.stop="onClick"

@@ -4,6 +4,8 @@
       <div class="auth-language">
         <v-select
           v-model="settings.ui.language"
+          :label="$gettext('Language')"
+          :aria-label="$gettext('Language')"
           prepend-inner-icon="mdi-web"
           :items="options.Languages()"
           item-title="text"

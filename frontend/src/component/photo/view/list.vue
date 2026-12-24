@@ -44,6 +44,8 @@
                 <td :data-id="m.ID" :data-uid="m.UID" class="col-select" :class="{ 'is-selected': isSelected(m) }">
                   <button
                     class="input-select"
+                    :aria-label="$gettext('Select')"
+                    :title="$gettext('Select')"
                     @touchstart.passive="onMouseDown($event, index)"
                     @touchend.stop="onClick($event, index, true)"
                     @mousedown="onMouseDown($event, index)"
@@ -70,6 +72,8 @@
                     <button
                       v-if="m.Type === 'video' || m.Type === 'live' || m.Type === 'animated'"
                       class="input-open"
+                      :aria-label="$gettext('Open')"
+                      :title="$gettext('Open')"
                       @click.stop.prevent="openPhoto(index, false)"
                     >
                       <i v-if="m.Type === 'live'" class="action-live" :title="$gettext('Live')"><icon-live-photo /></i>
@@ -100,7 +104,7 @@
                     </template>
 
                     <template v-else>
-                      <v-btn icon density="comfortable" variant="text" :ripple="false" class="input-favorite" @click.stop.prevent="m.toggleLike()">
+                      <v-btn icon density="comfortable" variant="text" :ripple="false" class="input-favorite" :aria-label="m.Favorite ? $gettext('Remove from Favorites') : $gettext('Add to Favorites')" :title="m.Favorite ? $gettext('Remove from Favorites') : $gettext('Add to Favorites')" @click.stop.prevent="m.toggleLike()">
                         <v-icon v-if="m.Favorite" icon="mdi-star" color="favorite" class="favorite-on"></v-icon>
                         <v-icon v-else icon="mdi-star-outline" color="surface" class="favorite-off"></v-icon>
                       </v-btn>
