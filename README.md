@@ -7,6 +7,7 @@ MyPhotoX là bản rút gọn (Lite fork) của PhotoPrism, đóng gói thành m
 - **Grafana giám sát:** <https://grafana.20-24-207-66.sslip.io/> (bảo vệ bằng Caddy basic auth + tài khoản Grafana)
 - **Repository:** <https://github.com/quanq026/myphotox>
 - **Docker image:** `ghcr.io/quanq026/myphotox:v1.0` (và `latest`, `sha-<commit>`)
+- **Báo cáo hệ thống nội bộ cho đội:** [`docs/bao-cao-he-thong.md`](docs/bao-cao-he-thong.md)
 
 > Ghi chú phạm vi: **Phần A** (hạ tầng Azure, PostgreSQL local trên VM, HTTPS, giám sát, backup/restore, IaC, kiểm thử T1–T7) đã hoàn tất. **Phần B** bổ sung luồng **tự đăng ký / tài khoản demo**, `.env.example`, `docker-compose.prod.yml`, tài liệu README, CI/CD có `go test` + tự động deploy, tag `v1.0`, tài liệu/slide/video demo.
 
